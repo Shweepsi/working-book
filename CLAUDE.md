@@ -31,6 +31,7 @@ PWA React/Vite (front, `src/`) + Cloudflare Worker/D1 (`worker/`) + extension na
 
 ## Règles
 - Canaux : `VITE_CHANNEL=prod` sur `main`, `dev` partout ailleurs (Worker/D1 dev partagés). Voir `worker/README.md`.
+- Modes en prod (`src/lib/channel.ts`) : Standard (Schedule), Avancé (7 appuis sur la version), testeur (lien `#suivi=<code>`, Suivi + Bilan seulement). Seule l'empreinte du code est dans le dépôt : ne jamais y écrire le code.
 - Chaque push de branche déclenche le déploiement Cloudflare (`.github/workflows/cloudflare.yml`) : ne pas supprimer une branche distante sans vérifier qu'aucun aperçu n'en dépend.
 - Artefacts générés ignorés par git : `public/gridcraft/` (`npm run fetch:gridcraft`) et `worker/src/mcp/engine/` (`worker/scripts/fetch-engine.sh`).
 - Vérification : `npm run typecheck`, mais la CI enchaîne aussi `fetch:gridcraft` et `npm run build` (un build dev peut échouer alors que le typecheck passe). Pas de build lourd ni de wasm en local ; pousser et laisser la CI/l'utilisateur tester.
