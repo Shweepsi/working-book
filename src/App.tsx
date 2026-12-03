@@ -7,7 +7,7 @@ import Settings from './components/Settings';
 import Suivi from './components/Suivi';
 import SyncIndicator from './components/SyncIndicator';
 import { SYNC_ENABLED } from './lib/api';
-import { IS_DEV_BUILD, SHOWS_ADVANCED } from './lib/channel';
+import { IS_DEV_BUILD, SHOWS_ADVANCED, SHOWS_SUIVI } from './lib/channel';
 import { withViewTransition } from './lib/viewTransition';
 import { useKeyBindings, type KeyBinding } from './lib/hooks';
 import { applyUpdate, registerServiceWorker } from './lib/pwa';
@@ -54,7 +54,7 @@ const ALL_TABS: readonly TabDef[] = [
   { key: 'unloading', label: 'Unloading', preview: true, shiftScoped: true },
 ];
 
-const TABS = ALL_TABS.filter((t) => !t.preview || IS_DEV_BUILD || (SHOWS_ADVANCED && t.key === 'grid'));
+const TABS = ALL_TABS.filter((t) => !t.preview || IS_DEV_BUILD || (SHOWS_SUIVI && t.key === 'grid'));
 
 // The date picker and the shift chips exist for the shift-scoped tabs. Once
 // those are filtered out they steer nothing on screen, so they go with them.
@@ -150,7 +150,7 @@ export default function App() {
   // shift's or its day's; printed alone from the sheet, with the Suivi tab otherwise.
   const [bilanOpen, setBilanOpen] = useState(false);
   const [bilanScope, setBilanScope] = useState<BilanScope>('poste');
-  const showBilan = SHOWS_ADVANCED && SYNC_ENABLED && TABS.some((t) => t.key === 'grid');
+  const showBilan = SHOWS_SUIVI && SYNC_ENABLED && TABS.some((t) => t.key === 'grid');
   // Loading, Unloading and the bilan read the shift's Suivi: a row they point
   // at is brought up there, once the workbook has opened the shift.
   const showInSuivi = (range: string) => {
@@ -166,7 +166,7 @@ export default function App() {
     if (tab === 'grid') setGridSeen(true);
   }, [tab]);
   useEffect(() => {
-    if (!SHOWS_ADVANCED || !SYNC_ENABLED) return;
+    if (!SHOWS_SUIVI || !SYNC_ENABLED) return;
     const t = setTimeout(() => void prefetchGridcraft(), 4000);
     return () => clearTimeout(t);
   }, []);
