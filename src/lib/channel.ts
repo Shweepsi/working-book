@@ -85,3 +85,11 @@ export const TESTER = readTester();
 
 /** Suivi and its Bilan are shown: Avancé features, or the mode testeur. */
 export const SHOWS_SUIVI: boolean = SHOWS_ADVANCED || TESTER;
+
+// Pasting the link into a tab already showing the app changes only the hash,
+// with no reload: reload so the code is read, and wiped, like on a fresh open.
+if (!IS_DEV_BUILD && typeof window !== 'undefined') {
+  window.addEventListener('hashchange', () => {
+    if (/^#suivi(-off)?=/i.test(window.location.hash)) window.location.reload();
+  });
+}
