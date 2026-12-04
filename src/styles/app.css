@@ -4073,6 +4073,12 @@ body.is-col-resizing * {
 .sb-card .sb-shifts th,
 .sb-card .sb-shifts td { padding: 0 var(--space-6); height: 30px; }
 .sb-card .sb-shifts thead th { background: var(--paper-2); }
+/* On screen: the shift name a fixed share, the four numbers in equal columns, centred
+   (tabular figures keep them comparable). */
+.sb-card .sb-shifts { table-layout: fixed; }
+.sb-card .sb-shifts thead th:first-child { width: 24%; }
+.sb-card .sb-shifts thead th:not(:first-child),
+.sb-card .sb-shifts td:not(.sb-shift-none) { text-align: center; font-variant-numeric: tabular-nums; }
 
 /* How much. */
 .sb-rej-head { margin: 0; color: var(--ink-soft); }
