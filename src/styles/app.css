@@ -3938,9 +3938,44 @@ body.is-col-resizing * {
 }
 .sb-delta.is-bad { border-color: var(--flag-unsched-bd); background: color-mix(in srgb, var(--flag-unsched-bd) 14%, transparent); color: var(--flag-unsched-fg); }
 /* The sheet's bubble (TipLayer): fixed, in the body, never clipped. */
-.sb-tip { position: fixed; z-index: 50; transform: translateX(-50%); margin-top: var(--space-3); max-width: 280px; padding: var(--space-4) var(--space-5); border-radius: var(--radius-md); background: var(--ink); color: var(--paper); font-size: var(--fs-md); line-height: 1.4; white-space: pre-line; pointer-events: none; box-shadow: var(--shadow-popover); }
-.sb-tip.is-above { transform: translate(-50%, -100%); margin-top: calc(var(--space-3) * -1); }
+.sb-tip {
+  --tip-gap: 9px;
+  position: fixed;
+  z-index: 50;
+  transform: translateX(-50%);
+  margin-top: var(--tip-gap);
+  max-width: 280px;
+  padding: 5px 9px;
+  border-radius: var(--radius-md);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  white-space: pre-line;
+  pointer-events: none;
+  box-shadow: var(--shadow-popover);
+}
+.sb-tip.is-above { transform: translate(-50%, -100%); margin-top: calc(var(--tip-gap) * -1); }
+/* The arrow, on the text it describes (--tip-arrow: its offset from the bubble's middle). */
+.sb-tip::after {
+  content: '';
+  position: absolute;
+  left: calc(50% + var(--tip-arrow, 0px));
+  bottom: 100%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-width: 0;
+  border-bottom-color: var(--ink);
+}
+.sb-tip.is-above::after { top: 100%; bottom: auto; border-top-width: 5px; border-bottom-width: 0; border-top-color: var(--ink); border-bottom-color: transparent; }
 [data-tip] { cursor: default; }
+/* What the bubble describes: a light wash over the cell, its heat tint kept underneath. */
+@media (hover: hover) {
+  .sb-sheet td[data-tip]:hover { background-image: linear-gradient(color-mix(in srgb, var(--ink) 6%, transparent), color-mix(in srgb, var(--ink) 6%, transparent)); }
+}
+.sb-sheet [data-tip]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 /* The sheet hangs from a fixed top edge (it was centred, so every selection with a taller or
    shorter table moved it up or down); it only grows downward. Phones keep their bottom sheet. */
 @media (min-width: 601px) {
