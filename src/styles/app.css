@@ -4073,6 +4073,10 @@ body.is-col-resizing * {
 .sb-card .sb-shifts th,
 .sb-card .sb-shifts td { padding: 0 var(--space-6); height: 30px; }
 .sb-card .sb-shifts thead th { background: var(--paper-2); }
+/* On screen, the numbers hug their header (width: 1% = as narrow as the content) and the
+   Poste column takes the rest: each number reads close to its shift, still right-aligned. */
+.sb-card .sb-shifts thead th:not(:first-child),
+.sb-card .sb-shifts td:not(.sb-shift-none) { width: 1%; white-space: nowrap; padding-left: var(--space-10); }
 
 /* How much. */
 .sb-rej-head { margin: 0; color: var(--ink-soft); }
