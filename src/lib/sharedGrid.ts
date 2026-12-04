@@ -37,6 +37,8 @@ interface StoredChange extends CellChange {
 
 interface DocPage {
   template_id: number | null;
+  /** With `peek`, for a shift nobody wrote in yet: the template it would start from. */
+  latest_template_id?: number | null;
   seq: number;
   changes: StoredChange[];
   more?: boolean;
@@ -281,25 +283,28 @@ const POSTES = ['A', 'B', 'C', 'D'];
 // A neighbour read ahead is read again once it is this old.
 const NEIGHBOUR_FRESH_MS = 10 * 60_000;
 
-/** Everything stored for a shift, page by page. `peek` looks without starting
- * the shift (no template yet stays so) and at low priority. */
+/** Everything stored for a shift, page by page. Only looks: a shift nobody
+ * wrote in yet stays unstarted (`templateId` null, `latest` = the template it
+ * would start from); its first write starts it (`flush`). `low`: a read ahead. */
 async function fetchDoc(
   p: Partition,
-  peek = false,
-): Promise<{ templateId: number | null; since: number; cells: Map<string, ServerCell> }> {
+  low = false,
+): Promise<{ templateId: number | null; latest: number | null; since: number; cells: Map<string, ServerCell> }> {
   let templateId: number | null = null;
+  let latest: number | null = null;
   let since = 0;
   const cells = new Map<string, ServerCell>();
   for (;;) {
-    const r = await fetch(`${API_BASE}/api/grid/doc?${qs(p, `&since=${since}${peek ? '&peek=1' : ''}`)}`, peek ? { priority: 'low' } : undefined);
+    const r = await fetch(`${API_BASE}/api/grid/doc?${qs(p, `&since=${since}&peek=1`)}`, low ? { priority: 'low' } : undefined);
     if (!r.ok) throw new HttpError(r.status);
     const page = (await r.json()) as DocPage;
     templateId = page.template_id;
+    latest = page.latest_template_id ?? null;
     for (const ch of page.changes) cells.set(keyOf(ch), { sheet: ch.sheet, cell: ch.cell, c: ch.c, seq: ch.seq });
     since = page.seq;
     if (!page.more) break;
   }
-  return { templateId, since, cells };
+  return { templateId, latest, since, cells };
 }
 
 // One id per page load: pending writes live in this page's memory.
@@ -522,9 +527,12 @@ class SharedGrid {
     let since = 0;
     let cells = new Map<string, ServerCell>();
     try {
-      // Everything stored for the shift, page by page.
-      ({ templateId, since, cells } = await fetchDoc(p));
+      // Everything stored for the shift, page by page. One nobody wrote in yet
+      // shows on the newest template, and isn't started until its first edit.
+      let latest: number | null;
+      ({ templateId, latest, since, cells } = await fetchDoc(p));
       if (token !== this.loadToken) return;
+      templateId ??= latest;
       if (templateId === null) {
         this.set({ status: 'no-template', templateId: null });
         return;
@@ -827,7 +835,8 @@ class SharedGrid {
       const r = await fetch(`${API_BASE}/api/grid/doc?${qs(p)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ client: sent.client, batch: sent.id, changes: batch }),
+        // The template on screen: the one a shift nobody wrote in yet starts on.
+        body: JSON.stringify({ client: sent.client, batch: sent.id, template_id: this.snap.templateId, changes: batch }),
       });
       if (!r.ok) throw new HttpError(r.status);
       const { seqs } = (await r.json()) as { seqs: (number | null)[] };
@@ -922,7 +931,8 @@ class SharedGrid {
     // A frame not ready yet is about to reopen the shift, and that load polls.
     if (!p || this.pendingOpen || !this.frameReady) return;
     try {
-      const r = await fetch(`${API_BASE}/api/grid/doc?${qs(p, `&since=${this.cursor}`)}`);
+      // `peek`: looking for a peer's edits doesn't start a shift.
+      const r = await fetch(`${API_BASE}/api/grid/doc?${qs(p, `&since=${this.cursor}&peek=1`)}`);
       if (!r.ok) throw new HttpError(r.status);
       const page = (await r.json()) as DocPage;
       // A load started meanwhile (another shift, or this one again): this
