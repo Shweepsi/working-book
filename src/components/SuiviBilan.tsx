@@ -57,8 +57,14 @@ function TipLayer({ root }: { root: RefObject<HTMLElement | null> }) {
       const t = (e.target as Element | null)?.closest?.('[data-tip]') as HTMLElement | null;
       if (!t || !el.contains(t)) return setTip(null);
       const r = t.getBoundingClientRect();
+      // Centred on the text, not the box: a right-aligned number sits far from a wide cell's
+      // middle. Kept within the box, where an ellipsis cuts the text short.
+      const range = document.createRange();
+      range.selectNodeContents(t);
+      const text = range.getBoundingClientRect();
+      const mid = text.width ? (Math.max(text.left, r.left) + Math.min(text.right, r.right)) / 2 : r.left + r.width / 2;
       const above = r.bottom > window.innerHeight - 110;
-      setTip({ text: t.dataset.tip ?? '', x: Math.min(Math.max(r.left + r.width / 2, 150), window.innerWidth - 150), y: above ? r.top : r.bottom, above });
+      setTip({ text: t.dataset.tip ?? '', x: Math.min(Math.max(mid, 150), window.innerWidth - 150), y: above ? r.top : r.bottom, above });
     };
     const hide = () => setTip(null);
     el.addEventListener('pointerover', show);
