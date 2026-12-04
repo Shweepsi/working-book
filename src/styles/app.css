@@ -4113,7 +4113,7 @@ button.sb-check:focus-visible { outline: 2px solid var(--accent); outline-offset
 /* The day's three shifts. */
 .sb-shifts tbody th { white-space: nowrap; }
 .sb-shift-hours { display: block; font-size: var(--fs-sm); font-weight: 400; color: var(--ink-faint); }
-.sb-shifts tr.is-live th { color: var(--accent); }
+.sb-shifts .sb-unit { font-weight: 400; color: var(--ink-faint); }
 .sb-shift-none { text-align: center !important; color: var(--ink-faint); font-style: italic; }
 .sb-table td.is-bad { color: var(--flag-unsched-fg); font-weight: 650; }
 .sb-check.is-static { min-height: 0; }
