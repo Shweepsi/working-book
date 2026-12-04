@@ -8,7 +8,7 @@
 // against what went through Unloading), what (the defects, largest first),
 // and where (the scrap rate per dimension).
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import type { Partition } from '../lib/sharedGrid';
 import { dayShifts, useDayBilan, type DayBilan } from '../lib/dayBilan';
@@ -47,32 +47,58 @@ export function useBilan(part: Partition | null, live = false): SuiviBilan | nul
 /**
  * One light bubble for the whole sheet: anything with a `data-tip` shows it on hover or
  * keyboard focus (lines split on « \n »). Drawn in a portal, so no box clips it.
+ *
+ * It sits above what it describes, its arrow on the text itself (a right-aligned number
+ * sits far from a wide cell's middle), and drops below only when the top of the window
+ * is too close. A short wait before the first bubble keeps a pointer crossing the table
+ * from flashing one per cell; from one cell to the next it follows at once.
  */
 function TipLayer({ root }: { root: RefObject<HTMLElement | null> }) {
   const [tip, setTip] = useState<{ text: string; x: number; y: number; above: boolean } | null>(null);
+  const bubble = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const show = (e: Event) => {
-      const t = (e.target as Element | null)?.closest?.('[data-tip]') as HTMLElement | null;
-      if (!t || !el.contains(t)) return setTip(null);
-      const r = t.getBoundingClientRect();
-      // Centred on the text, not the box: a right-aligned number sits far from a wide cell's
-      // middle. Kept within the box, where an ellipsis cuts the text short.
+    let shown = false;
+    let hidden = 0;
+    let wait = 0;
+    const place = (t: HTMLElement) => {
+      const box = t.getBoundingClientRect();
+      // The text, kept within its box where an ellipsis cuts it short.
       const range = document.createRange();
       range.selectNodeContents(t);
-      const text = range.getBoundingClientRect();
-      const mid = text.width ? (Math.max(text.left, r.left) + Math.min(text.right, r.right)) / 2 : r.left + r.width / 2;
-      const above = r.bottom > window.innerHeight - 110;
-      setTip({ text: t.dataset.tip ?? '', x: Math.min(Math.max(mid, 150), window.innerWidth - 150), y: above ? r.top : r.bottom, above });
+      const r = range.getBoundingClientRect();
+      const text = r.width
+        ? { left: Math.max(r.left, box.left), right: Math.min(r.right, box.right), top: Math.max(r.top, box.top), bottom: Math.min(r.bottom, box.bottom) }
+        : box;
+      const above = text.top > 64;
+      return { text: t.dataset.tip ?? '', x: (text.left + text.right) / 2, y: above ? text.top : text.bottom, above };
     };
-    const hide = () => setTip(null);
+    const hide = () => {
+      window.clearTimeout(wait);
+      if (shown) hidden = performance.now();
+      shown = false;
+      setTip(null);
+    };
+    const show = (e: Event) => {
+      const t = (e.target as Element | null)?.closest?.('[data-tip]') as HTMLElement | null;
+      if (!t || !el.contains(t)) return hide();
+      window.clearTimeout(wait);
+      const open = () => {
+        shown = true;
+        setTip(place(t));
+      };
+      // Back within a moment (across a border, a header): no new wait.
+      if (shown || e.type === 'focusin' || performance.now() - hidden < 300) open();
+      else wait = window.setTimeout(open, 120);
+    };
     el.addEventListener('pointerover', show);
     el.addEventListener('focusin', show);
     el.addEventListener('pointerleave', hide);
     el.addEventListener('focusout', hide);
     el.addEventListener('scroll', hide, true);
     return () => {
+      window.clearTimeout(wait);
       el.removeEventListener('pointerover', show);
       el.removeEventListener('focusin', show);
       el.removeEventListener('pointerleave', hide);
@@ -80,9 +106,18 @@ function TipLayer({ root }: { root: RefObject<HTMLElement | null> }) {
       el.removeEventListener('scroll', hide, true);
     };
   }, [root]);
+  // Once drawn, its width is known: keep it inside the window, the arrow still on the text.
+  useLayoutEffect(() => {
+    const b = bubble.current;
+    if (!b || !tip) return;
+    const half = b.offsetWidth / 2;
+    const x = Math.min(Math.max(tip.x, half + 8), window.innerWidth - half - 8);
+    b.style.left = `${x}px`;
+    b.style.setProperty('--tip-arrow', `${Math.min(Math.max(tip.x - x, 10 - half), half - 10)}px`);
+  }, [tip]);
   if (!tip) return null;
   return createPortal(
-    <div className={`sb-tip${tip.above ? ' is-above' : ''}`} role="tooltip" style={{ left: tip.x, top: tip.y }}>
+    <div ref={bubble} className={`sb-tip${tip.above ? ' is-above' : ''}`} role="tooltip" style={{ left: tip.x, top: tip.y }}>
       {tip.text}
     </div>,
     document.body,
