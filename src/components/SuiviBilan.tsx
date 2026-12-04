@@ -26,6 +26,8 @@ export type BilanScope = 'poste' | 'jour';
 
 const fmt = (v: number, digits = 3) => v.toLocaleString('fr-FR', { maximumFractionDigits: digits });
 const m2 = (v: number) => fmt(v, 2);
+/** Whole m², never « -0 » for a gap that rounds to nothing. */
+const m2Whole = (v: number) => fmt(Math.round(v) || 0, 0);
 const pct = (part: number, whole: number) => (whole > 0 ? `${(part / whole * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %` : '—');
 /** A tint that grows with a reject rate, so the dimension and defect that lost the most stand out. */
 const heat = (rate: number): CSSProperties | undefined =>
@@ -88,7 +90,7 @@ function Kpis({ t, sides = { dl: true, fl: true }, compact }: { t: BilanTotals; 
     <div className={`sb-kpi${bad ? ' is-bad' : ''}`}>
       <span className="sb-kpi-label">{label}</span>
       <strong className="sb-kpi-value">
-        {area === null ? '—' : fmt(area, 0)}
+        {area === null ? '—' : m2Whole(area)}
         {area !== null && <small> m²</small>}
       </strong>
       <span className="sb-kpi-sub">{lites === null ? 'lites' : `${fmt(lites)} lites`}</span>
@@ -587,19 +589,29 @@ function BilanBody({ bilan, allLabel, onPick, showChecks, lead, side }: { bilan:
   );
 }
 
-/** The day's three shifts side by side: who worked, what went through, the gap each left. */
-function ShiftsTable({ day, live, protection, screen }: { day: DayBilan; live?: string; protection?: Map<string, number>; screen?: boolean }) {
+/**
+ * The day's three shifts side by side: who worked, what went through, the gap each left.
+ * On screen in m², the lites on hover; on paper, with no hover, in lites.
+ */
+function ShiftsTable({ day, protection, screen }: { day: DayBilan; protection?: Map<string, number>; screen?: boolean }) {
+  const head = (label: string) => (screen ? <th>{label} <span className="sb-unit">m²</span></th> : <th>{label}</th>);
+  const cell = (lites: number, area: number, bad?: boolean) =>
+    screen ? (
+      <td className={bad ? 'is-bad' : undefined} data-tip={`${fmt(lites)} lites`}>{m2Whole(area)}</td>
+    ) : (
+      <td className={bad ? 'is-bad' : undefined}>{fmt(lites)}</td>
+    );
   const table = (
     <div className="sb-scroll">
         <table className="sb-table sb-shifts">
           <thead>
             <tr>
               <th>Poste</th>
-              <th>Loading</th>
-              <th>Unloading</th>
-              <th>Scraps</th>
+              {head('Loading')}
+              {head('Unloading')}
+              {head('Scraps')}
               {!screen && <th>Taux</th>}
-              <th>Delta</th>
+              {head('Delta')}
               {protection && <th>Protection</th>}
             </tr>
           </thead>
@@ -607,7 +619,7 @@ function ShiftsTable({ day, live, protection, screen }: { day: DayBilan; live?: 
             {day.shifts.map((s) => {
               const t = s.bilan?.totals;
               return (
-                <tr key={s.key} className={s.poste === live ? 'is-live' : ''}>
+                <tr key={s.key}>
                   <th>
                     {s.label} · {s.poste}
                     {!screen && <span className="sb-shift-hours">{s.hours}</span>}
@@ -618,11 +630,11 @@ function ShiftsTable({ day, live, protection, screen }: { day: DayBilan; live?: 
                     </td>
                   ) : (
                     <>
-                      <td>{fmt(t.dl)}</td>
-                      <td>{fmt(t.fl)}</td>
-                      <td>{fmt(t.rejets)}</td>
+                      {cell(t.dl, t.dlM2)}
+                      {cell(t.fl, t.flM2)}
+                      {cell(t.rejets, t.rejetsM2)}
                       {!screen && <td>{pct(t.rejets, t.fl + t.rejets)}</td>}
-                      <td className={t.delta ? 'is-bad' : ''}>{fmt(t.delta)}</td>
+                      {cell(t.delta, t.deltaM2, !!t.delta)}
                     </>
                   )}
                   {protection && <td className="sb-protect-col">{protection.get(s.poste) ? fmt(protection.get(s.poste) as number) : '—'}</td>}
@@ -730,7 +742,7 @@ export function BilanSheet({ part, shiftLabel, scope, onScope, onClose, onPrint,
               {day.status !== 'ready' && (
                 <p className="sb-day-status">{day.status === 'loading' ? 'Lecture des autres postes…' : `Autres postes illisibles (${day.error}) : le bilan ne compte que ceux affichés.`}</p>
               )}
-              <BilanBody key="jour" bilan={day.bilan} allLabel="Toute la journée" showChecks={false} lead={<ShiftsTable day={day} live={part.poste} screen />} />
+              <BilanBody key="jour" bilan={day.bilan} allLabel="Toute la journée" showChecks={false} lead={<ShiftsTable day={day} screen />} />
             </div>
           )
         ) : !bilan || bilan.empty ? (
