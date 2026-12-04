@@ -8,9 +8,10 @@
 //   POST /api/grid/templates?name=…           ← the .xlsx bytes → { id }
 //   GET  /api/grid/template?id=…              → the .xlsx bytes (immutable, cached for good)
 //   GET  /api/grid/doc?date&poste[&since=n]   → { template_id, seq, changes }
-//        …&peek=1: a shift nobody opened yet stays so (template_id null)
-//   POST /api/grid/doc?date&poste             ← { client, batch?, changes } → { seqs } (null: cell refused)
+//        …&peek=1: a shift nobody wrote in yet stays so (template_id null, latest_template_id = the one it would start from)
+//   POST /api/grid/doc?date&poste             ← { client, batch?, template_id?, changes } → { seqs } (null: cell refused)
 //        …a batch already stored under the same client + batch answers with the same seqs, unwritten
+//        …the first write of a shift starts it, on template_id (the one the device shows) or else the newest
 //   PUT  /api/grid/doc/template?date&poste    ← { template_id } → { template_id }
 
 export interface GridEnv {
@@ -174,9 +175,12 @@ async function getDoc(url: URL, env: GridEnv, cors: Cors): Promise<Response> {
   const since = Math.max(0, Number(url.searchParams.get('since') ?? 0) || 0);
 
   let templateId = await docTemplateId(env, p);
-  // A look at a shift (the app's day bilan reading the day's other shifts)
-  // doesn't start it: it would keep today's template until it is worked.
-  if (templateId === null && url.searchParams.get('peek') === '1') return json({ template_id: null, seq: 0, changes: [] }, cors);
+  // A look at a shift doesn't start it: the app shows a shift nobody wrote in
+  // yet on the newest template, and its first write starts it (postDoc). A
+  // shift browsed past and never filled leaves nothing behind.
+  if (templateId === null && url.searchParams.get('peek') === '1') {
+    return json({ template_id: null, latest_template_id: await latestTemplateId(env), seq: 0, changes: [] }, cors);
+  }
   if (templateId === null) {
     // First open of this shift's workbook: it starts from the newest template
     // and keeps it.
@@ -219,7 +223,7 @@ function replaySeqs(changes: unknown[], base: number): (number | null)[] {
 async function postDoc(request: Request, url: URL, env: GridEnv, cors: Cors): Promise<Response> {
   const p = partition(url);
   if (!p) return json({ error: 'invalid_params' }, cors, 400);
-  const body = (await readJson(request)) as { client?: unknown; batch?: unknown; changes?: unknown } | undefined;
+  const body = (await readJson(request)) as { client?: unknown; batch?: unknown; template_id?: unknown; changes?: unknown } | undefined;
   if (!body || typeof body.client !== 'string' || !Array.isArray(body.changes)) {
     return json({ error: 'expected_client_and_changes' }, cors, 400);
   }
@@ -247,9 +251,19 @@ async function postDoc(request: Request, url: URL, env: GridEnv, cors: Cors): Pr
          VALUES (?1, ?2, ?3, ?4, (SELECT COALESCE(MAX(seq), 0) FROM grid_cells WHERE date = ?3 AND poste = ?4), ?5)`,
       ).bind(client, batch, p.date, p.poste, Date.now())
     : undefined;
+  // The first write of a shift starts it, on the template the device shows it
+  // with (the newest when it names none, or one that doesn't exist). Same
+  // transaction: a batch refused whole starts nothing; a shift already started
+  // keeps its template.
+  const shown = Number(body.template_id);
+  const start = env.DB.prepare(
+    `INSERT OR IGNORE INTO grid_docs (date, poste, template_id, created_at)
+     SELECT ?1, ?2, COALESCE((SELECT id FROM grid_templates WHERE id = ?3), (SELECT MAX(id) FROM grid_templates)), ?4
+     WHERE EXISTS (SELECT 1 FROM grid_templates)`,
+  ).bind(p.date, p.poste, Number.isInteger(shown) && shown > 0 ? shown : null, Date.now());
   let seqs: (number | null)[];
   try {
-    seqs = await storeChanges(env, p, client, changes, claim);
+    seqs = await storeChanges(env, p, client, changes, claim ? [claim, start] : [start]);
   } catch (e) {
     // The same batch got in between (a retry while the first try was still
     // running): that one wrote it, this one wrote nothing.
@@ -271,8 +285,8 @@ export async function storeChanges(
   p: Partition,
   client: string,
   changes: unknown[],
-  // Runs first, in the same transaction (it makes the whole batch fail when it does).
-  claim?: D1PreparedStatement,
+  // Run first, in the same transaction (one failing makes the whole batch fail).
+  before: D1PreparedStatement[] = [],
 ): Promise<(number | null)[]> {
   const now = Date.now();
   // One statement per cell, in one batch: D1 runs a batch as a transaction and
@@ -299,8 +313,8 @@ export async function storeChanges(
   });
   const seqs: (number | null)[] = changes.map(() => null);
   if (statements.length) {
-    const results = await env.DB.batch<{ seq: number }>(claim ? [claim, ...statements] : statements);
-    const first = claim ? 1 : 0;
+    const results = await env.DB.batch<{ seq: number }>([...before, ...statements]);
+    const first = before.length;
     at.forEach((i, j) => (seqs[i] = results[first + j].results[0]?.seq ?? null));
   }
   return seqs;
