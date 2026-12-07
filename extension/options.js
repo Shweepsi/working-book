@@ -5,11 +5,6 @@
 //
 // The addresses and the defaults live in config.js, loaded ahead of this file.
 
-function intOr(value, fallback) {
-  const n = Number(String(value).trim());
-  return Number.isFinite(n) ? n : fallback;
-}
-
 const $ = (id) => document.getElementById(id);
 const status = $('status');
 
@@ -32,8 +27,6 @@ async function ensurePermission(bases) {
 async function load() {
   const cfg = await wbConfig();
   $('apiBases').value = cfg.apiBases.join('\n');
-  $('autoSearch').checked = cfg.autoSearch === true;
-  $('searchEveryMin').value = cfg.searchEveryMin;
   $('facility').value = cfg.facility;
   $('workCenter').value = cfg.workCenter;
   const signed = (n) => (n > 0 ? `+${n}` : String(n));
@@ -43,8 +36,6 @@ async function load() {
 function readForm() {
   return {
     apiBases: wbParseBases($('apiBases').value),
-    autoSearch: $('autoSearch').checked,
-    searchEveryMin: Math.max(1, intOr($('searchEveryMin').value, 15)),
     facility: $('facility').value.trim(),
     workCenter: $('workCenter').value.trim(),
   };
@@ -70,9 +61,10 @@ async function save() {
   }
   // Keys of earlier versions. `apiBase` was the single address: left behind it
   // would be read again by any install that had not yet stored a list, and
-  // quietly win over what was just saved here. The offsets were the search
-  // window, fixed in config.js now and no longer read — only tidied away.
-  await chrome.storage.sync.remove(['apiBase', 'fromOffset', 'toOffset']);
+  // quietly win over what was just saved here. The others are retired
+  // settings — the search window, fixed in config.js now, and the periodic
+  // search, gone — no longer read, only tidied away.
+  await chrome.storage.sync.remove(['apiBase', 'fromOffset', 'toOffset', 'autoSearch', 'searchEveryMin']);
   await chrome.storage.sync.set(cfg);
   $('apiBases').value = cfg.apiBases.join('\n');
   say('Réglages enregistrés.', 'ok');

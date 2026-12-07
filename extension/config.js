@@ -22,8 +22,6 @@ const WB_DEFAULTS = {
   // refusal is said out loud, but it does not make the run a failure.
   apiBases: [WB_PROD, WB_DEV],
   // Search criteria.
-  autoSearch: false,
-  searchEveryMin: 15,
   facility: '221',
   workCenter: 'COATER',
 };

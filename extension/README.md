@@ -1,6 +1,6 @@
 # Working Book — extension d'import Operator Mashup
 
-Envoie le rapport PMS230 vers Working Book **sans copier-coller et sans clic**,
+Envoie le rapport PMS230 vers Working Book **sans copier-coller**, en un clic,
 depuis Mingle.
 
 ## Pourquoi une extension
@@ -14,7 +14,7 @@ ne la contourne.
 Une extension a une capacité que rien d'autre n'a : `all_frames`. Le navigateur
 exécute une copie du script **à l'intérieur** du cadre de la grille, où la
 lecture est légitime. D'où : aucune copie manuelle du rapport, un déclenchement
-en un clic ou automatique, et un envoi qui part du service worker, hors de
+en un clic, et un envoi qui part du service worker, hors de
 portée de la CSP du portail.
 
 Là où les extensions sont interdites, il reste le copier-coller dans Working
@@ -137,8 +137,7 @@ comportement : envoyer la grille affichée, telle quelle.
 Ouvrir l'Operator Mashup, cliquer l'icône, puis **Rapport auto**. C'est tout.
 
 Rien ne part jamais tout seul d'une grille qu'on regarde : consulter le rapport
-dans Mingle n'envoie rien. L'import est toujours demandé — par le bouton, ou
-par la recherche automatique si elle est activée.
+dans Mingle n'envoie rien. L'import est toujours demandé, par le bouton.
 
 La pastille sur l'icône indique le résultat :
 
@@ -158,16 +157,16 @@ Le panneau et le survol de l'icône donnent tous deux le détail de la dernière
 exécution. Les réglages ne sont pas dans le panneau : clic droit sur l'icône →
 **Options**. On y va une fois, ou jamais.
 
-## Recherche automatique
+## Critères de recherche
 
-L'extension peut aussi **remplir les critères et appuyer sur Search** elle-même,
-pour que le rapport se rafraîchisse sans personne devant l'écran.
+À chaque **Rapport auto**, l'extension **remplit les critères et appuie sur
+Search** elle-même. La recherche automatique à intervalle régulier a été
+retirée en 2.10.0 : l'import ne part plus que du bouton.
 
-Dans les options, cocher **Relancer la recherche périodiquement** et régler :
+Réglables dans les options :
 
 | Réglage | Valeur d'usine | Sens |
 | --- | --- | --- |
-| Toutes les | `15` | minutes entre deux recherches |
 | Facility | `221` | installation |
 | Work Center | `COATER` | centre de charge |
 La pagination n'est pas réglable, et c'est délibéré : il n'y avait qu'une seule
@@ -233,7 +232,7 @@ trouvée ou n'a pas pu être cochée).
 **Chaque exécution est notée sur le serveur** (2.9.0) : le compte-rendu
 complet, tel que l'infobulle et les options le montrent, avec les attentes page
 par page et la chronologie de la grille, part avec la version de l'extension et
-ce qui l'a lancée (alarme, bouton). Avec les pages brutes que le serveur garde
+ce qui l'a lancée (bouton, ou alarme avant 2.10.0). Avec les pages brutes que le serveur garde
 déjà, une lecture qui s'est mal passée se diagnostique sans capture d'écran.
 
 **Les lignes que M3 ne rapporte plus sont retirées** à la fin d'un parcours

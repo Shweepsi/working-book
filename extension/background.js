@@ -18,7 +18,6 @@ const MAX_PAGES = 20;
 // last operator.
 const INCLUDE_COMPLETED = true;
 
-const SEARCH_ALARM = 'wb-search';
 const INFOR_TABS = { url: 'https://*.inforcloudsuite.com/*' };
 
 const BADGE = {
@@ -419,57 +418,19 @@ async function record(reply, trigger) {
   return publish(summarise(reply), { trigger, reply });
 }
 
-// The alarm's entry point. A periodic wake-up that finds no PMS230 open is the
-// normal case, not an incident — the operator simply has the screen closed.
-// Recording it would overwrite the account of the last successful import with
-// "Aucun écran PMS230 ouvert" within one period, so a silent wake-up leaves the
-// last real run standing. The button still says it: there, someone asked.
-async function runSearch() {
-  let reply;
-  try {
-    reply = await driveSearch();
-  } catch (err) {
-    // A sweep that got far enough to report progress has already set runState;
-    // leaving it behind would strand the popup on a walk that is over.
-    return publish(failure('!', 'Interrompu', [String(err)]), { trigger: 'auto' });
-  }
-  if (!reply) return null;
-  await record(reply, 'auto');
-  return reply;
-}
-
-// Chrome floors alarm periods at one minute; anything below is silently
-// rounded up, so clamping here keeps the stored value honest.
-async function syncAlarm() {
-  const cfg = await wbConfig();
-  await chrome.alarms.clear(SEARCH_ALARM);
-  if (!cfg.autoSearch) return;
-  const minutes = Math.max(1, Number(cfg.searchEveryMin) || 15);
-  chrome.alarms.create(SEARCH_ALARM, { periodInMinutes: minutes, delayInMinutes: minutes });
-}
-
-chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === SEARCH_ALARM) runSearch();
-});
-
 // No walk survives the browser: closing it mid-import kills the content
 // script and this worker before publish() — the only eraser — ever runs, and
 // storage.local keeps the runState they left behind. The next launch then
-// opened on "Import en cours…" with both buttons locked, for good, since only
+// opened on "Import en cours…" with the button locked, for good, since only
 // a finished run clears the flag and a locked button can start none. At
 // startup a stored runState is therefore always a leftover, never a run; an
 // update or a reload orphans the walk the same way, hence both listeners.
 function wake() {
   chrome.storage.local.remove('runState');
-  syncAlarm();
 }
 
 chrome.runtime.onInstalled.addListener(wake);
 chrome.runtime.onStartup.addListener(wake);
-chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'sync') return;
-  if ('autoSearch' in changes || 'searchEveryMin' in changes) syncAlarm();
-});
 
 // The whole run, from the popup's button. Declaring a popup means
 // chrome.action.onClicked never fires, so this is the only entry point left —
