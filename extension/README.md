@@ -1,6 +1,6 @@
 # Working Book — extension d'import Operator Mashup
 
-Envoie le rapport PMS230 vers Working Book **sans copier-coller et sans clic**,
+Envoie le rapport PMS230 vers Working Book **sans copier-coller**, en un clic,
 depuis Mingle.
 
 ## Pourquoi une extension
@@ -14,7 +14,7 @@ ne la contourne.
 Une extension a une capacité que rien d'autre n'a : `all_frames`. Le navigateur
 exécute une copie du script **à l'intérieur** du cadre de la grille, où la
 lecture est légitime. D'où : aucune copie manuelle du rapport, un déclenchement
-en un clic ou automatique, et un envoi qui part du service worker, hors de
+en un clic, et un envoi qui part du service worker, hors de
 portée de la CSP du portail.
 
 Là où les extensions sont interdites, il reste le copier-coller dans Working
@@ -69,25 +69,12 @@ coup d'œil si le poste tourne bien sur la dernière build. Les adresses des
 serveurs, elles, ne sont pas répétées ici : elles se lisent dans les options,
 qui en sont la source.
 
-Deux boutons, selon ce qu'on veut :
+Un seul bouton, **Rapport auto** : il remplit les critères, presse Search,
+élargit la pagination et envoie toutes les pages. Sans adresse de serveur
+configurée, il reste verrouillé.
 
-- **Lancer la recherche** s'arrête après avoir préparé la grille — critères
-  remplis, Search pressé, pagination élargie — et **n'envoie rien** ;
-- **Rapport auto**, en dessous, enchaîne tout, jusqu'à l'envoi.
-
-Le second n'est pas une exécution amputée : le chemin est le même, seul l'envoi
-est retenu. C'est aussi le seul des deux qui reste disponible sans adresse de
-serveur configurée, puisqu'il ne touche que l'écran Mingle.
-
-Une précaution y est attachée : préparer une grille sans l'envoyer devrait être
-défait par l'envoi automatique, qui verrait la grille changer une seconde plus
-tard et posterait ce qu'on venait justement de retenir. L'exécution enregistre
-donc l'empreinte du rapport **sans l'envoyer**, ce qui le fait passer pour déjà
-vu.
-
-Pendant l'exécution les deux boutons se verrouillent, seul celui qui a été
-pressé change de libellé et tourne, et le panneau compte les pages et les
-lignes ; à la fin il affiche
+Pendant l'exécution le bouton se verrouille, change de libellé et tourne, et le
+panneau compte les pages et les lignes ; à la fin il affiche
 un **verdict**, pas le récapitulatif :
 
 - **Terminé OK** — suivi du résultat, « 651 lignes importées », puis du nombre
@@ -104,7 +91,7 @@ la progression là où elle en est.
 
 Fermer le **navigateur**, en revanche, interrompt tout — et la progression
 enregistrée, elle, survit sur le disque. Longtemps, le panneau la relisait au
-lancement suivant et s'ouvrait sur « Import en cours… », boutons verrouillés,
+lancement suivant et s'ouvrait sur « Import en cours… », bouton verrouillé,
 sans issue : seule une exécution terminée efface cette trace, et un bouton
 verrouillé n'en lance aucune. Deux verrous s'en chargent désormais : au
 démarrage du navigateur toute progression trouvée est effacée — aucune
@@ -116,7 +103,7 @@ Déclarer ce panneau a un prix, assumé : le navigateur cesse alors d'émettre
 l'événement de clic sur l'icône, donc le clic ouvre le panneau au lieu de
 lancer directement. Le lancement passe par le bouton.
 
-L'enchaînement complet, lui, est inchangé :
+L'enchaînement complet :
 
 1. **la recherche** — les quatre critères sont remplis puis Search est pressé ;
 2. **l'agrandissement de la page** — la pagination est poussée à son maximum,
@@ -137,20 +124,15 @@ nombre de lignes que la grille affichait : les deux diffèrent dès qu'une ligne
 ne se décode pas, et annoncer le second reviendrait à revendiquer un import qui
 n'a pas eu lieu.
 
-Pendant tout ce temps l'envoi automatique est suspendu — c'est l'exécution qui
-possède les envois, sans quoi l'observateur reposterait chaque page une seconde
-fois, et une fois le rapport précédent avant même que la recherche n'aboutisse.
-
-Sur une page sans formulaire de recherche, le lancement retombe sur l'ancien
-comportement : envoyer la grille affichée, telle quelle.
+Sur une page sans formulaire de recherche, le bouton envoie la grille
+affichée, telle quelle.
 
 ## Utilisation
 
 Ouvrir l'Operator Mashup, cliquer l'icône, puis **Rapport auto**. C'est tout.
 
 Rien ne part jamais tout seul d'une grille qu'on regarde : consulter le rapport
-dans Mingle n'envoie rien. L'import est toujours demandé — par le bouton, ou
-par la recherche automatique si elle est activée.
+dans Mingle n'envoie rien. L'import est toujours demandé, par le bouton.
 
 La pastille sur l'icône indique le résultat :
 
@@ -170,20 +152,19 @@ Le panneau et le survol de l'icône donnent tous deux le détail de la dernière
 exécution. Les réglages ne sont pas dans le panneau : clic droit sur l'icône →
 **Options**. On y va une fois, ou jamais.
 
-## Recherche automatique
+## Critères de recherche
 
-L'extension peut aussi **remplir les critères et appuyer sur Search** elle-même,
-pour que le rapport se rafraîchisse sans personne devant l'écran.
+À chaque **Rapport auto**, l'extension **remplit les critères et appuie sur
+Search** elle-même. Rien ne se lance à intervalle régulier : la recherche
+automatique a été retirée en 2.10.0, avec le bouton **Lancer la recherche**.
 
-Dans les options, cocher **Relancer la recherche périodiquement** et régler :
+Réglables dans les options :
 
 | Réglage | Valeur d'usine | Sens |
 | --- | --- | --- |
-| Toutes les | `15` | minutes entre deux recherches |
 | Facility | `221` | installation |
 | Work Center | `COATER` | centre de charge |
-| From Start Date | `-7` | début de fenêtre, **en jours depuis aujourd'hui** |
-| To Start Date | `14` | fin de fenêtre, idem |
+
 La pagination n'est pas réglable, et c'est délibéré : il n'y avait qu'une seule
 bonne réponse — le maximum proposé, puis toutes les pages — et l'exposer n'a
 jamais produit qu'une valeur oubliée qui cassait un import plus tard.
@@ -221,17 +202,22 @@ disent, car un plafond silencieux est un import tronqué sans avertissement.
 Sur PMS230 le contrôle est un menu, où seule une entrée existante se clique :
 50 y est le maximum réel.
 
-Le **parcours des pages**, lui, n'a aucun plafond. L'extension envoie une page,
+Le **parcours des pages** va jusqu'à 20 pages (`MAX_PAGES`, `background.js`).
+L'extension envoie une page,
 demande la suivante, et **attend que la grille ait réellement changé** avant de
 lire — attendre qu'elle se stabilise ne suffit pas, puisqu'elle est déjà immobile
 pendant l'aller-retour serveur : le parcours s'arrêtait alors au bout de deux
 pages sur trente, croyant être arrivé au bout. Il s'arrête pour de bon quand un
 clic ne change plus rien. Chaque envoi s'ajoute et une ligne revue est mise à
-jour, jamais dupliquée, donc un recouvrement est sans conséquence. Réglé sur 20
-pages, `1` pour désactiver.
+jour, jamais dupliquée, donc un recouvrement est sans conséquence. Au-delà de
+20 pages la lecture est incomplète : le compte-rendu le dit, et aucune ligne
+n'est retirée du Schedule.
 
-Les dates sont des **décalages**, pas des dates fixes : `-7` / `14` demandent
-en permanence la semaine écoulée et les deux à venir. Une date en dur
+Les dates **ne sont pas réglables** : `-14` / `+60` jours depuis aujourd'hui,
+fixés dans `config.js` (`WB_WINDOW`). Tous les postes demandent ainsi la même
+fenêtre, et une valeur enregistrée par une ancienne version des options n'est
+plus lue. Ce sont des **décalages**, pas des dates fixes : les deux semaines écoulées
+et les deux mois à venir, recalculés chaque jour. Une date en dur
 serait juste le premier jour et fausse tous les suivants, sans que personne s'en
 aperçoive. Un critère laissé vide n'est pas écrit : l'écran garde sa valeur.
 
@@ -244,7 +230,7 @@ trouvée ou n'a pas pu être cochée).
 **Chaque exécution est notée sur le serveur** (2.9.0) : le compte-rendu
 complet, tel que l'infobulle et les options le montrent, avec les attentes page
 par page et la chronologie de la grille, part avec la version de l'extension et
-ce qui l'a lancée (alarme, bouton). Avec les pages brutes que le serveur garde
+ce qui l'a lancée (bouton, ou alarme avant 2.10.0). Avec les pages brutes que le serveur garde
 déjà, une lecture qui s'est mal passée se diagnostique sans capture d'écran.
 
 **Les lignes que M3 ne rapporte plus sont retirées** à la fin d'un parcours
@@ -386,7 +372,7 @@ besoin une fois l'écran compris.
   toucher** au rapport déjà stocké.
 - **Tout envoi s'ajoute** au rapport, jamais ne le remplace. Réenvoyer une même
   page met ses lignes à jour au lieu de les dupliquer (clé `schedule|MO`), donc
-  un envoi automatique de trop est sans conséquence. Retirer un schedule se fait
+  un envoi de trop est sans conséquence. Retirer un schedule se fait
   depuis l'onglet Schedule de l'app.
 
 ## Ce qui sort du poste

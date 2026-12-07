@@ -5,11 +5,6 @@
 //
 // The addresses and the defaults live in config.js, loaded ahead of this file.
 
-function intOr(value, fallback) {
-  const n = Number(String(value).trim());
-  return Number.isFinite(n) ? n : fallback;
-}
-
 const $ = (id) => document.getElementById(id);
 const status = $('status');
 
@@ -32,23 +27,17 @@ async function ensurePermission(bases) {
 async function load() {
   const cfg = await wbConfig();
   $('apiBases').value = cfg.apiBases.join('\n');
-  $('autoSearch').checked = cfg.autoSearch === true;
-  $('searchEveryMin').value = cfg.searchEveryMin;
   $('facility').value = cfg.facility;
   $('workCenter').value = cfg.workCenter;
-  $('fromOffset').value = cfg.fromOffset;
-  $('toOffset').value = cfg.toOffset;
+  const signed = (n) => (n > 0 ? `+${n}` : String(n));
+  $('searchWindow').textContent = `${signed(WB_WINDOW.fromOffset)} → ${signed(WB_WINDOW.toOffset)}`;
 }
 
 function readForm() {
   return {
     apiBases: wbParseBases($('apiBases').value),
-    autoSearch: $('autoSearch').checked,
-    searchEveryMin: Math.max(1, intOr($('searchEveryMin').value, 15)),
     facility: $('facility').value.trim(),
     workCenter: $('workCenter').value.trim(),
-    fromOffset: intOr($('fromOffset').value, -7),
-    toOffset: intOr($('toOffset').value, 14),
   };
 }
 
@@ -70,10 +59,12 @@ async function save() {
     say('Autorisation refusée : l’extension ne pourra pas joindre le serveur.', 'err');
     return null;
   }
-  // `apiBase` was the single address of earlier versions. Left behind it would
-  // be read again by any install that had not yet stored a list, and quietly
-  // win over what was just saved here.
-  await chrome.storage.sync.remove('apiBase');
+  // Keys of earlier versions. `apiBase` was the single address: left behind it
+  // would be read again by any install that had not yet stored a list, and
+  // quietly win over what was just saved here. The others are retired
+  // settings — the search window, fixed in config.js now, and the periodic
+  // search, gone — no longer read, only tidied away.
+  await chrome.storage.sync.remove(['apiBase', 'fromOffset', 'toOffset', 'autoSearch', 'searchEveryMin']);
   await chrome.storage.sync.set(cfg);
   $('apiBases').value = cfg.apiBases.join('\n');
   say('Réglages enregistrés.', 'ok');

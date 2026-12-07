@@ -21,16 +21,17 @@ const WB_DEFAULTS = {
   // and what the run reports as imported. The others are mirrors — their
   // refusal is said out loud, but it does not make the run a failure.
   apiBases: [WB_PROD, WB_DEV],
-  // Search criteria. The dates are offsets in days from today, not fixed
-  // dates: a hard-coded 20260718 would silently go stale the next morning and
-  // the operator would never know the window had drifted.
-  autoSearch: false,
-  searchEveryMin: 15,
+  // Search criteria.
   facility: '221',
   workCenter: 'COATER',
-  fromOffset: -7,
-  toOffset: 14,
 };
+
+// The search window. Not a setting: every station has to ask M3 for the same
+// window, or the Schedule depends on which one searched last — and a value
+// stored by an old options page would otherwise outlive every change made
+// here. Offsets in days from today, not fixed dates: a hard-coded 20260718
+// would silently go stale the next morning and nobody would notice.
+const WB_WINDOW = { fromOffset: -14, toOffset: 60 };
 
 function wbCleanBase(value) {
   return String(value ?? '').trim().replace(/\/+$/, '');

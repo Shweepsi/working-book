@@ -18,7 +18,6 @@ const MAX_PAGES = 20;
 // last operator.
 const INCLUDE_COMPLETED = true;
 
-const SEARCH_ALARM = 'wb-search';
 const INFOR_TABS = { url: 'https://*.inforcloudsuite.com/*' };
 
 const BADGE = {
@@ -155,7 +154,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, respond) => {
     return true;
   }
   if (msg?.type === 'wb-run-all') {
-    runEverything(msg.send !== false).then(respond);
+    runEverything().then(respond);
     return true;
   }
   if (msg?.type === 'wb-progress') {
@@ -175,28 +174,25 @@ chrome.runtime.onMessage.addListener((msg, _sender, respond) => {
 });
 
 function criteriaOf(cfg) {
-  const { facility, workCenter, fromOffset, toOffset } = cfg;
+  const { facility, workCenter } = cfg;
   return {
     facility,
     workCenter,
-    fromOffset,
-    toOffset,
+    ...WB_WINDOW,
     maxPages: MAX_PAGES,
     rowsPerPage: ROWS_PER_PAGE,
     includeCompleted: INCLUDE_COMPLETED,
   };
 }
 
-// Broadcast to every Infor tab: the operator may have the mashup in a
-// background tab, and driving it there is the entire point — the report
-// refreshes without anyone looking at it.
+// Broadcast to every Infor tab: the operator may press the button with the
+// mashup in a background tab, and the search is driven wherever the form is.
 //
 // One call covers the whole run: fill the criteria, press Search, widen the
-// page size, send every page, then put the grid back on page one. With `send`
-// false it stops after widening — the grid is prepared and left alone.
-async function driveSearch(send = true) {
+// page size, send every page, then put the grid back on page one.
+async function driveSearch() {
   const cfg = await wbConfig();
-  return ask({ type: 'wb-search', criteria: criteriaOf(cfg), send });
+  return ask({ type: 'wb-search', criteria: criteriaOf(cfg) });
 }
 
 // « 1 ligne », « 651 lignes » — French puts 0 and 1 in the singular.
@@ -265,9 +261,6 @@ function summarise(reply) {
     lines.push(`Lignes par page : ${reply.rows.rows}.`);
   }
   if (reply.rewound) lines.push('Grille remise en page 1.');
-  // Said outright rather than left to be inferred from a missing line: a
-  // prepared grid and an imported one look identical on screen.
-  if (reply.sent === false) lines.push('Grille prête — rien n’a été envoyé.');
 
   const imported = swept?.imported ?? 0;
   const pageFailures = swept?.failures?.length ?? 0;
@@ -291,19 +284,16 @@ function summarise(reply) {
   if (swept?.held) reasons.push(`${plural(swept.held, 'ligne absente', 'lignes absentes')} de PMS230, non retirées`);
   if (completedOff) reasons.push('Terminés non inclus');
 
-  const headline =
-    reply.sent === false
-      ? 'Grille prête, rien n’a été envoyé'
-      : swept
-        ? plural(imported, 'ligne importée', 'lignes importées') +
-          // Said on the panel, not only in the tooltip: these lines leave the Schedule.
-          (swept.removed ? `, ${plural(swept.removed, 'retirée', 'retirées')}` : '')
-        : 'Aucune page lue';
+  const headline = swept
+    ? plural(imported, 'ligne importée', 'lignes importées') +
+      // Said on the panel, not only in the tooltip: these lines leave the Schedule.
+      (swept.removed ? `, ${plural(swept.removed, 'retirée', 'retirées')}` : '')
+    : 'Aucune page lue';
   // Every page refused, or nothing read at all, is not a run with a warning:
   // nothing reached the report.
-  const sank = reply.sent !== false && (!swept || (pageFailures > 0 && imported === 0));
+  const sank = !swept || (pageFailures > 0 && imported === 0);
   return {
-    badge: reply.sent === false ? '✓' : String(imported || (sank ? '!' : '✓')),
+    badge: String(imported || (sank ? '!' : '✓')),
     kind: sank ? 'err' : reasons.length ? 'warn' : 'ok',
     headline,
     meta: swept ? plural(swept.pages, 'page', 'pages') : '',
@@ -427,84 +417,42 @@ async function record(reply, trigger) {
   return publish(summarise(reply), { trigger, reply });
 }
 
-// The alarm's entry point. A periodic wake-up that finds no PMS230 open is the
-// normal case, not an incident — the operator simply has the screen closed.
-// Recording it would overwrite the account of the last successful import with
-// "Aucun écran PMS230 ouvert" within one period, so a silent wake-up leaves the
-// last real run standing. The button still says it: there, someone asked.
-async function runSearch() {
-  let reply;
-  try {
-    reply = await driveSearch();
-  } catch (err) {
-    // A sweep that got far enough to report progress has already set runState;
-    // leaving it behind would strand the popup on a walk that is over.
-    return publish(failure('!', 'Interrompu', [String(err)]), { trigger: 'auto' });
-  }
-  if (!reply) return null;
-  await record(reply, 'auto');
-  return reply;
-}
-
-// Chrome floors alarm periods at one minute; anything below is silently
-// rounded up, so clamping here keeps the stored value honest.
-async function syncAlarm() {
-  const cfg = await wbConfig();
-  await chrome.alarms.clear(SEARCH_ALARM);
-  if (!cfg.autoSearch) return;
-  const minutes = Math.max(1, Number(cfg.searchEveryMin) || 15);
-  chrome.alarms.create(SEARCH_ALARM, { periodInMinutes: minutes, delayInMinutes: minutes });
-}
-
-chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === SEARCH_ALARM) runSearch();
-});
-
 // No walk survives the browser: closing it mid-import kills the content
 // script and this worker before publish() — the only eraser — ever runs, and
 // storage.local keeps the runState they left behind. The next launch then
-// opened on "Import en cours…" with both buttons locked, for good, since only
+// opened on "Import en cours…" with the button locked, for good, since only
 // a finished run clears the flag and a locked button can start none. At
 // startup a stored runState is therefore always a leftover, never a run; an
 // update or a reload orphans the walk the same way, hence both listeners.
 function wake() {
   chrome.storage.local.remove('runState');
-  syncAlarm();
 }
 
 chrome.runtime.onInstalled.addListener(wake);
 chrome.runtime.onStartup.addListener(wake);
-chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'sync') return;
-  if ('autoSearch' in changes || 'searchEveryMin' in changes) syncAlarm();
-});
 
 // The whole run, from the popup's button. Declaring a popup means
 // chrome.action.onClicked never fires, so this is the only entry point left —
 // and the popup outlives nothing: closing it does not stop the walk.
-async function runEverything(send = true) {
+async function runEverything() {
   badge('…', 'ok', { ttl: 600000 });
   try {
-    return await walk(send);
+    return await walk();
   } catch (err) {
     // publish() is the only thing that clears runState, so a throw on the way
     // there left the popup showing a walk in progress for good — reopening it
     // never cleared, and no button could end it. An interrupted run has to be
     // reported as one.
-    return publish(failure('!', 'Interrompu', [String(err)]), { trigger: send ? 'button' : 'prepare' });
+    return publish(failure('!', 'Interrompu', [String(err)]), { trigger: 'button' });
   }
 }
 
-async function walk(send) {
-  const trigger = send ? 'button' : 'prepare';
-  const reply = await driveSearch(send);
-  if (reply) return record(reply, trigger);
+async function walk() {
+  const reply = await driveSearch();
+  if (reply) return record(reply, 'button');
 
   // No search form anywhere: fall back to sending whatever grid is on screen.
-  // A report brought up by hand is still worth importing. Not offered when the
-  // ask was to prepare a search — there is no search to prepare, and sending
-  // would be the opposite of what was pressed.
-  if (!send) return record(null, trigger);
+  // A report brought up by hand is still worth importing.
   const scraped = await ask({ type: 'wb-scrape' });
   if (scraped?.found) {
     // What the server stored and left out, once it has answered; the rows on
@@ -524,5 +472,5 @@ async function walk(send) {
     const text = [`${headline}.`, ...(skipped ? [`${plural(skipped, 'ligne ignorée', 'lignes ignorées')} : le serveur n’a pas pu les lire.`] : [])].join('\n');
     return publish({ badge: String(imported ?? scraped.count), kind, headline, reasons, text }, { trigger: 'scrape', reply: { count: scraped.count, result } });
   }
-  return record(null, trigger);
+  return record(null, 'button');
 }

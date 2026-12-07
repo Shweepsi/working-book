@@ -21,7 +21,7 @@ function plural(n, one, many) {
   return `${n} ${n > 1 ? many : one}`;
 }
 
-// The pressed button already says what is running; this says how far.
+// The button already says what is running; this says how far.
 function sayPage(page, imported) {
   say(`Page ${page}`, plural(Number(imported) || 0, 'ligne importée', 'lignes importées'));
 }
@@ -60,7 +60,7 @@ function pad(n) {
 function windowOf(fromOffset, toOffset) {
   const at = (days) => {
     const d = new Date();
-    d.setDate(d.getDate() + Number(days || 0));
+    d.setDate(d.getDate() + days);
     return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
   };
   return `${at(fromOffset)} → ${at(toOffset)}`;
@@ -68,8 +68,7 @@ function windowOf(fromOffset, toOffset) {
 
 async function showCriteria() {
   const cfg = await wbConfig();
-  // A search touches nothing but the Mingle screen, so it stays available even
-  // with no server configured; only the import has anywhere to send to.
+  // Without a server the import has nowhere to send to: the button stays locked.
   configured = cfg.apiBases.length > 0;
   running(false);
   if (!configured) {
@@ -87,26 +86,18 @@ async function showCriteria() {
   const row = (label, value) => [el('dt', { textContent: label }), el('dd', { textContent: value })];
   $('criteria').replaceChildren(
     el('dl', {}, [
-      ...row('Dates', windowOf(cfg.fromOffset, cfg.toOffset)),
+      ...row('Dates', windowOf(WB_WINDOW.fromOffset, WB_WINDOW.toOffset)),
     ]),
   );
 }
 
-// Two ways to press: prepare the grid, or prepare it and import it. Both walk
-// the same path in the content script — the difference is only whether the
-// pages are sent — so the panel treats them as one button in two moods.
-const LABELS = { run: 'Rapport auto', search: 'Lancer la recherche' };
-const BUSY = { run: 'Import en cours…', search: 'Recherche en cours…' };
-
 let configured = true;
 
-function running(on, which) {
-  for (const id of Object.keys(LABELS)) {
-    const busy = on && id === which;
-    $(id).disabled = on || (id === 'run' && !configured);
-    $(id).textContent = busy ? BUSY[id] : LABELS[id];
-    $(id).setAttribute('aria-busy', String(busy));
-  }
+function running(on) {
+  const button = $('run');
+  button.disabled = on || !configured;
+  button.textContent = on ? 'Import en cours…' : 'Rapport auto';
+  button.setAttribute('aria-busy', String(on));
 }
 
 // A run outlives the popup: closing it does not stop anything, and reopening
@@ -116,7 +107,7 @@ function running(on, which) {
 // browser startup, but a service worker can also die alone, mid-walk, with no
 // startup to follow — and nothing would ever erase what it wrote. The stamp on
 // each page settles it: pages are minutes apart at the very worst, so a stamp
-// this old is a walk that died, and the buttons must not stay locked over one.
+// this old is a walk that died, and the button must not stay locked over one.
 const STALE_RUN_MS = 10 * 60 * 1000;
 
 async function restoreProgress() {
@@ -128,20 +119,20 @@ async function restoreProgress() {
     chrome.storage.local.remove('runState');
     return;
   }
-  running(true, 'run');
+  running(true);
   sayPage(runState.page, runState.imported);
 }
 
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg?.type !== 'wb-progress') return false;
-  running(true, 'run');
+  running(true);
   sayPage(msg.page, msg.imported);
   return false;
 });
 
 // publish() writing lastRun is the one signal a walk is over. The panel no
 // longer keeps a record of past runs — the tooltip and the options page do —
-// but it still listens for the signal: the buttons unlock, and the status says
+// but it still listens for the signal: the button unlocks, and the status says
 // how the walk ended instead of staying frozen on its last page count.
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
@@ -152,14 +143,14 @@ chrome.storage.onChanged.addListener((changes, area) => {
   }
 });
 
-async function launch(send) {
-  // The pressed button carries the spinner and says what is running; the
-  // card below only appears once there are pages to count.
-  running(true, send ? 'run' : 'search');
+async function launch() {
+  // The button carries the spinner and says what is running; the card below
+  // only appears once there are pages to count.
+  running(true);
   $('status').hidden = true;
   $('result').hidden = true;
   try {
-    const summary = await chrome.runtime.sendMessage({ type: 'wb-run-all', send });
+    const summary = await chrome.runtime.sendMessage({ type: 'wb-run-all' });
     verdict(summary ?? { kind: 'err', headline: 'Aucune réponse de l’extension' });
   } catch (err) {
     verdict({ kind: 'err', headline: 'Interrompu', reasons: [String(err)] });
@@ -169,8 +160,7 @@ async function launch(send) {
 }
 
 $('version').textContent = `v${chrome.runtime.getManifest().version}`;
-$('run').addEventListener('click', () => launch(true));
-$('search').addEventListener('click', () => launch(false));
+$('run').addEventListener('click', launch);
 
 // Awaited in order, not fired together. showCriteria() ends on running(false)
 // and restoreProgress() may follow with running(true) — started in parallel,

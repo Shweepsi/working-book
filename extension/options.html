@@ -26,8 +26,6 @@
         font: inherit;
       }
       textarea { resize: vertical; min-height: 62px; }
-      .row { display: flex; align-items: center; gap: 8px; margin-top: 18px; }
-      .row label { margin: 0; }
       .actions { display: flex; gap: 8px; margin-top: 24px; }
       button {
         padding: 8px 16px;
@@ -80,24 +78,11 @@
       page met simplement ses lignes à jour, elle n’est pas dupliquée.
     </div>
 
-    <h2>Recherche automatique</h2>
+    <h2>Critères de recherche</h2>
     <p class="lede">
-      Sans cette option, l’import part uniquement du panneau de l’extension.
-      Cochée, l’extension relance seule la recherche et l’import à intervalle
-      régulier — l’onglet Mingle doit alors rester ouvert et la session Infor
-      valide.
+      L’import part uniquement du bouton <strong>Rapport auto</strong> du
+      panneau de l’extension.
     </p>
-
-    <div class="row">
-      <input id="autoSearch" type="checkbox" />
-      <label for="autoSearch">Relancer la recherche périodiquement</label>
-    </div>
-
-    <label for="searchEveryMin">
-      Toutes les
-      <div class="hint">En minutes. Une minute au minimum.</div>
-    </label>
-    <input id="searchEveryMin" type="text" inputmode="numeric" placeholder="15" />
 
     <div class="grid">
       <div>
@@ -108,21 +93,13 @@
         <label for="workCenter">Work Center</label>
         <input id="workCenter" type="text" placeholder="COATER" spellcheck="false" />
       </div>
-      <div>
-        <label for="fromOffset">From Start Date</label>
-        <input id="fromOffset" type="text" inputmode="numeric" placeholder="-7" />
-      </div>
-      <div>
-        <label for="toOffset">To Start Date</label>
-        <input id="toOffset" type="text" inputmode="numeric" placeholder="14" />
-      </div>
     </div>
     <div class="hint">
-      Les dates sont des <strong>décalages en jours par rapport à aujourd’hui</strong>,
-      pas des dates fixes : <code>-7</code> et <code>14</code> demandent la
-      fenêtre allant d’une semaine en arrière à deux semaines en avant, et
-      restent justes tous les jours. Laisser un critère vide, c’est garder ce
-      que l’écran affiche déjà.
+      Laisser un critère vide, c’est garder ce que l’écran affiche déjà.
+      <br /><br />
+      Les dates ne sont pas réglables : chaque recherche demande
+      <code id="searchWindow"></code> jours par rapport à aujourd’hui, recalculés
+      chaque jour, sur tous les postes.
       <br /><br />
       La pagination n’est pas réglable : l’extension prend le maximum de lignes
       par page qu’Infor propose, puis parcourt les pages suivantes jusqu’à la
