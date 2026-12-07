@@ -69,25 +69,13 @@ coup d'œil si le poste tourne bien sur la dernière build. Les adresses des
 serveurs, elles, ne sont pas répétées ici : elles se lisent dans les options,
 qui en sont la source.
 
-Deux boutons, selon ce qu'on veut :
+Un seul bouton, **Rapport auto** : il remplit les critères, presse Search,
+élargit la pagination et envoie toutes les pages. Sans adresse de serveur
+configurée, il reste verrouillé. (Le bouton **Lancer la recherche**, qui
+préparait la grille sans rien envoyer, a été retiré en 2.10.0.)
 
-- **Lancer la recherche** s'arrête après avoir préparé la grille — critères
-  remplis, Search pressé, pagination élargie — et **n'envoie rien** ;
-- **Rapport auto**, en dessous, enchaîne tout, jusqu'à l'envoi.
-
-Le second n'est pas une exécution amputée : le chemin est le même, seul l'envoi
-est retenu. C'est aussi le seul des deux qui reste disponible sans adresse de
-serveur configurée, puisqu'il ne touche que l'écran Mingle.
-
-Une précaution y est attachée : préparer une grille sans l'envoyer devrait être
-défait par l'envoi automatique, qui verrait la grille changer une seconde plus
-tard et posterait ce qu'on venait justement de retenir. L'exécution enregistre
-donc l'empreinte du rapport **sans l'envoyer**, ce qui le fait passer pour déjà
-vu.
-
-Pendant l'exécution les deux boutons se verrouillent, seul celui qui a été
-pressé change de libellé et tourne, et le panneau compte les pages et les
-lignes ; à la fin il affiche
+Pendant l'exécution le bouton se verrouille, change de libellé et tourne, et le
+panneau compte les pages et les lignes ; à la fin il affiche
 un **verdict**, pas le récapitulatif :
 
 - **Terminé OK** — suivi du résultat, « 651 lignes importées », puis du nombre

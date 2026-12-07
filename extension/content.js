@@ -460,10 +460,6 @@ chrome.runtime.onMessage.addListener((msg, _sender, respond) => {
     if (!mashup?.locate()) return false;
 
     const criteria = msg.criteria ?? {};
-    // Two ways to ask: prepare the grid and stop there, or prepare it and
-    // import what it holds. Everything up to the click is identical, which is
-    // why this is a flag rather than a second path.
-    const wantsSend = msg.send !== false;
     const startedAt = performance.now();
     mashup
       .runSearch(criteria)
@@ -473,7 +469,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, respond) => {
         // pages", not "send nothing".
         const maxPages = Math.max(1, Number(criteria.maxPages) || 1);
         const mark = result?.gridMark ?? { rows: 0, at: 0 };
-        let swept = wantsSend && result?.clicked ? await sweep(maxPages, mark) : null;
+        let swept = result?.clicked ? await sweep(maxPages, mark) : null;
 
         // A single page never left page one, so there is nothing to undo.
         let rewound = swept && swept.pages > 1 ? await backToFirstPage() : false;
@@ -515,7 +511,6 @@ chrome.runtime.onMessage.addListener((msg, _sender, respond) => {
           swept,
           rewound,
           maxPages,
-          sent: wantsSend,
           timeline,
           ms: Math.round(performance.now() - startedAt),
         });

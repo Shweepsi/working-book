@@ -155,7 +155,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, respond) => {
     return true;
   }
   if (msg?.type === 'wb-run-all') {
-    runEverything(msg.send !== false).then(respond);
+    runEverything().then(respond);
     return true;
   }
   if (msg?.type === 'wb-progress') {
@@ -191,11 +191,10 @@ function criteriaOf(cfg) {
 // refreshes without anyone looking at it.
 //
 // One call covers the whole run: fill the criteria, press Search, widen the
-// page size, send every page, then put the grid back on page one. With `send`
-// false it stops after widening — the grid is prepared and left alone.
-async function driveSearch(send = true) {
+// page size, send every page, then put the grid back on page one.
+async function driveSearch() {
   const cfg = await wbConfig();
-  return ask({ type: 'wb-search', criteria: criteriaOf(cfg), send });
+  return ask({ type: 'wb-search', criteria: criteriaOf(cfg) });
 }
 
 // « 1 ligne », « 651 lignes » — French puts 0 and 1 in the singular.
@@ -264,9 +263,6 @@ function summarise(reply) {
     lines.push(`Lignes par page : ${reply.rows.rows}.`);
   }
   if (reply.rewound) lines.push('Grille remise en page 1.');
-  // Said outright rather than left to be inferred from a missing line: a
-  // prepared grid and an imported one look identical on screen.
-  if (reply.sent === false) lines.push('Grille prête — rien n’a été envoyé.');
 
   const imported = swept?.imported ?? 0;
   const pageFailures = swept?.failures?.length ?? 0;
@@ -290,19 +286,16 @@ function summarise(reply) {
   if (swept?.held) reasons.push(`${plural(swept.held, 'ligne absente', 'lignes absentes')} de PMS230, non retirées`);
   if (completedOff) reasons.push('Terminés non inclus');
 
-  const headline =
-    reply.sent === false
-      ? 'Grille prête, rien n’a été envoyé'
-      : swept
-        ? plural(imported, 'ligne importée', 'lignes importées') +
-          // Said on the panel, not only in the tooltip: these lines leave the Schedule.
-          (swept.removed ? `, ${plural(swept.removed, 'retirée', 'retirées')}` : '')
-        : 'Aucune page lue';
+  const headline = swept
+    ? plural(imported, 'ligne importée', 'lignes importées') +
+      // Said on the panel, not only in the tooltip: these lines leave the Schedule.
+      (swept.removed ? `, ${plural(swept.removed, 'retirée', 'retirées')}` : '')
+    : 'Aucune page lue';
   // Every page refused, or nothing read at all, is not a run with a warning:
   // nothing reached the report.
-  const sank = reply.sent !== false && (!swept || (pageFailures > 0 && imported === 0));
+  const sank = !swept || (pageFailures > 0 && imported === 0);
   return {
-    badge: reply.sent === false ? '✓' : String(imported || (sank ? '!' : '✓')),
+    badge: String(imported || (sank ? '!' : '✓')),
     kind: sank ? 'err' : reasons.length ? 'warn' : 'ok',
     headline,
     meta: swept ? plural(swept.pages, 'page', 'pages') : '',
@@ -481,29 +474,26 @@ chrome.storage.onChanged.addListener((changes, area) => {
 // The whole run, from the popup's button. Declaring a popup means
 // chrome.action.onClicked never fires, so this is the only entry point left —
 // and the popup outlives nothing: closing it does not stop the walk.
-async function runEverything(send = true) {
+async function runEverything() {
   badge('…', 'ok', { ttl: 600000 });
   try {
-    return await walk(send);
+    return await walk();
   } catch (err) {
     // publish() is the only thing that clears runState, so a throw on the way
     // there left the popup showing a walk in progress for good — reopening it
     // never cleared, and no button could end it. An interrupted run has to be
     // reported as one.
-    return publish(failure('!', 'Interrompu', [String(err)]), { trigger: send ? 'button' : 'prepare' });
+    return publish(failure('!', 'Interrompu', [String(err)]), { trigger: 'button' });
   }
 }
 
-async function walk(send) {
-  const trigger = send ? 'button' : 'prepare';
-  const reply = await driveSearch(send);
+async function walk() {
+  const trigger = 'button';
+  const reply = await driveSearch();
   if (reply) return record(reply, trigger);
 
   // No search form anywhere: fall back to sending whatever grid is on screen.
-  // A report brought up by hand is still worth importing. Not offered when the
-  // ask was to prepare a search — there is no search to prepare, and sending
-  // would be the opposite of what was pressed.
-  if (!send) return record(null, trigger);
+  // A report brought up by hand is still worth importing.
   const scraped = await ask({ type: 'wb-scrape' });
   if (scraped?.found) {
     // What the server stored and left out, once it has answered; the rows on
