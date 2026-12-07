@@ -3,8 +3,8 @@
 Comment envoyer le rapport Operator Mashup dans Working Book **sans quitter le
 portail Infor**.
 
-Une seule façon, l'extension navigateur : rien à faire à l'import, l'envoi part
-tout seul.
+Une seule façon, l'extension navigateur : un clic sur **Rapport auto**, et
+l'extension fait la recherche et l'envoi.
 
 Le copier-coller classique reste disponible et inchangé — c'est le repli quand
 les extensions sont bloquées sur le poste.
@@ -25,8 +25,8 @@ Rien à demander à l'IT, aucun compte de service, aucun mot de passe stocké.
 
 ## L'extension
 
-Aucune manipulation à l'import : ouvrez l'Operator Mashup, lancez la recherche,
-c'est envoyé.
+Ouvrez l'Operator Mashup, cliquez l'icône de l'extension puis **Rapport auto** :
+l'extension remplit les critères, lance la recherche et envoie toutes les pages.
 
 C'est possible parce qu'une extension a une capacité que rien d'autre n'a : le
 navigateur exécute son script **à l'intérieur** du cadre où vit la grille M3.
@@ -47,8 +47,9 @@ Installation et détails : [`extension/README.md`](../extension/README.md).
 
 ### Importer
 
-1. Ouvrir l'Operator Mashup et lancer la recherche.
-2. Cliquer l'icône de l'extension, puis **Rapport auto**.
+1. Ouvrir l'Operator Mashup.
+2. Cliquer l'icône de l'extension, puis **Rapport auto** : la recherche est
+   lancée par l'extension, sur −14 → +60 jours.
 3. Revenir dans Working Book : le rapport est là. Si l'onglet était resté ouvert,
    il se met à jour tout seul au retour dessus.
 

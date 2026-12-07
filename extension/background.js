@@ -185,9 +185,8 @@ function criteriaOf(cfg) {
   };
 }
 
-// Broadcast to every Infor tab: the operator may have the mashup in a
-// background tab, and driving it there is the entire point — the report
-// refreshes without anyone looking at it.
+// Broadcast to every Infor tab: the operator may press the button with the
+// mashup in a background tab, and the search is driven wherever the form is.
 //
 // One call covers the whole run: fill the criteria, press Search, widen the
 // page size, send every page, then put the grid back on page one.

@@ -21,7 +21,7 @@ function plural(n, one, many) {
   return `${n} ${n > 1 ? many : one}`;
 }
 
-// The pressed button already says what is running; this says how far.
+// The button already says what is running; this says how far.
 function sayPage(page, imported) {
   say(`Page ${page}`, plural(Number(imported) || 0, 'ligne importée', 'lignes importées'));
 }

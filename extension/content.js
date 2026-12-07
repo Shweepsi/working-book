@@ -224,7 +224,7 @@ function pageReady({
 }
 
 // Walks the grid page by page, sending each one. The page-size menu caps at
-// whatever Infor chose to list; paging has no such ceiling. Every import adds
+// whatever Infor chose to list; paging lifts that, up to `maxPages`. Every import adds
 // to the report and a row seen twice is updated rather than duplicated, so an
 // overlapping or repeated page costs nothing.
 async function sweep(maxPages, mark = { rows: 0, at: 0 }, { settled = false } = {}) {
@@ -265,7 +265,12 @@ async function sweep(maxPages, mark = { rows: 0, at: 0 }, { settled = false } = 
   let first = !settled;
   let clicked = !settled;
   let firstHash = null;
-  for (let i = 0; i < maxPages; i++) {
+  // The budget is pages read, not turns of the loop: a restart sets `pages`
+  // back to 0, and the pages read before it must not eat into the fresh pass —
+  // on a fourteen-page report they left it short of the end, and a walk that
+  // never reaches the end never cleans up. Every turn reads a page or breaks,
+  // bar the one restart, so the loop cannot spin.
+  while (pages < maxPages) {
     // After a click, a report that never changes, or a page number that is
     // not the one asked for, is the end of the walk: a "next" that wraps
     // around, or one that only looks like "next". No reason to wait long.
@@ -349,17 +354,19 @@ async function sweep(maxPages, mark = { rows: 0, at: 0 }, { settled = false } = 
     // surfaces in the page console.
     chrome.runtime.sendMessage({ type: 'wb-progress', page: pages, imported }).catch(() => {});
 
-    // Checked before advancing, not after: turning a page we have no budget
-    // to read leaves the grid parked somewhere nobody asked for.
-    if (pages >= maxPages) break;
     // The pager's word beats the button's: on this screen "next" stays
-    // clickable on the last page and wraps to the first.
+    // clickable on the last page and wraps to the first. Asked before the
+    // budget: a report of exactly `maxPages` pages was read whole, and must
+    // say so.
     const { page, pages: pageCount } = ready.pager ?? {};
     if (page != null && pageCount != null && page >= pageCount) {
       // Pages 1 to N, each read once: the whole report, by the pager's word.
       complete = seenPages.size === pageCount;
       break;
     }
+    // Checked before advancing, not after: turning a page we have no budget
+    // to read leaves the grid parked somewhere nobody asked for.
+    if (pages >= maxPages) break;
     mark = globalThis.wbMashup?.gridMark?.() ?? mark;
     if (!globalThis.wbMashup?.nextPage()) break;
     before = h;
