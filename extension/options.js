@@ -36,6 +36,8 @@ async function load() {
   $('searchEveryMin').value = cfg.searchEveryMin;
   $('facility').value = cfg.facility;
   $('workCenter').value = cfg.workCenter;
+  const signed = (n) => (n > 0 ? `+${n}` : String(n));
+  $('searchWindow').textContent = `${signed(WB_WINDOW.fromOffset)} → ${signed(WB_WINDOW.toOffset)}`;
 }
 
 function readForm() {
@@ -66,12 +68,11 @@ async function save() {
     say('Autorisation refusée : l’extension ne pourra pas joindre le serveur.', 'err');
     return null;
   }
-  // `apiBase` was the single address of earlier versions. Left behind it would
-  // be read again by any install that had not yet stored a list, and quietly
-  // win over what was just saved here.
-  await chrome.storage.sync.remove('apiBase');
-  // The search window used to be a setting; it is fixed in config.js now.
-  await chrome.storage.sync.remove(['fromOffset', 'toOffset']);
+  // Keys of earlier versions. `apiBase` was the single address: left behind it
+  // would be read again by any install that had not yet stored a list, and
+  // quietly win over what was just saved here. The offsets were the search
+  // window, fixed in config.js now and no longer read — only tidied away.
+  await chrome.storage.sync.remove(['apiBase', 'fromOffset', 'toOffset']);
   await chrome.storage.sync.set(cfg);
   $('apiBases').value = cfg.apiBases.join('\n');
   say('Réglages enregistrés.', 'ok');

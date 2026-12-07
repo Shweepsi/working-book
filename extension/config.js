@@ -33,7 +33,7 @@ const WB_DEFAULTS = {
 // stored by an old options page would otherwise outlive every change made
 // here. Offsets in days from today, not fixed dates: a hard-coded 20260718
 // would silently go stale the next morning and nobody would notice.
-const WB_WINDOW = Object.freeze({ fromOffset: -14, toOffset: 60 });
+const WB_WINDOW = { fromOffset: -14, toOffset: 60 };
 
 function wbCleanBase(value) {
   return String(value ?? '').trim().replace(/\/+$/, '');
@@ -89,6 +89,5 @@ async function wbConfig() {
   // install that never stored a list — indistinguishable from one that did —
   // and the migration below would never see the single address it exists for.
   const stored = await chrome.storage.sync.get({ ...WB_DEFAULTS, apiBases: null, apiBase: '' });
-  // The window comes last: offsets an older version stored are never read.
-  return { ...WB_DEFAULTS, ...stored, apiBases: wbBasesFrom(stored), ...WB_WINDOW };
+  return { ...WB_DEFAULTS, ...stored, apiBases: wbBasesFrom(stored) };
 }

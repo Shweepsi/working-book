@@ -60,7 +60,7 @@ function pad(n) {
 function windowOf(fromOffset, toOffset) {
   const at = (days) => {
     const d = new Date();
-    d.setDate(d.getDate() + Number(days || 0));
+    d.setDate(d.getDate() + days);
     return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
   };
   return `${at(fromOffset)} → ${at(toOffset)}`;
@@ -87,7 +87,7 @@ async function showCriteria() {
   const row = (label, value) => [el('dt', { textContent: label }), el('dd', { textContent: value })];
   $('criteria').replaceChildren(
     el('dl', {}, [
-      ...row('Dates', windowOf(cfg.fromOffset, cfg.toOffset)),
+      ...row('Dates', windowOf(WB_WINDOW.fromOffset, WB_WINDOW.toOffset)),
     ]),
   );
 }

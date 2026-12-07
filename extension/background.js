@@ -175,12 +175,11 @@ chrome.runtime.onMessage.addListener((msg, _sender, respond) => {
 });
 
 function criteriaOf(cfg) {
-  const { facility, workCenter, fromOffset, toOffset } = cfg;
+  const { facility, workCenter } = cfg;
   return {
     facility,
     workCenter,
-    fromOffset,
-    toOffset,
+    ...WB_WINDOW,
     maxPages: MAX_PAGES,
     rowsPerPage: ROWS_PER_PAGE,
     includeCompleted: INCLUDE_COMPLETED,
