@@ -107,7 +107,7 @@ function running(on) {
 // browser startup, but a service worker can also die alone, mid-walk, with no
 // startup to follow — and nothing would ever erase what it wrote. The stamp on
 // each page settles it: pages are minutes apart at the very worst, so a stamp
-// this old is a walk that died, and the buttons must not stay locked over one.
+// this old is a walk that died, and the button must not stay locked over one.
 const STALE_RUN_MS = 10 * 60 * 1000;
 
 async function restoreProgress() {
@@ -132,7 +132,7 @@ chrome.runtime.onMessage.addListener((msg) => {
 
 // publish() writing lastRun is the one signal a walk is over. The panel no
 // longer keeps a record of past runs — the tooltip and the options page do —
-// but it still listens for the signal: the buttons unlock, and the status says
+// but it still listens for the signal: the button unlocks, and the status says
 // how the walk ended instead of staying frozen on its last page count.
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;

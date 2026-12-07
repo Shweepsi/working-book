@@ -449,9 +449,8 @@ async function runEverything() {
 }
 
 async function walk() {
-  const trigger = 'button';
   const reply = await driveSearch();
-  if (reply) return record(reply, trigger);
+  if (reply) return record(reply, 'button');
 
   // No search form anywhere: fall back to sending whatever grid is on screen.
   // A report brought up by hand is still worth importing.
@@ -474,5 +473,5 @@ async function walk() {
     const text = [`${headline}.`, ...(skipped ? [`${plural(skipped, 'ligne ignorée', 'lignes ignorées')} : le serveur n’a pas pu les lire.`] : [])].join('\n');
     return publish({ badge: String(imported ?? scraped.count), kind, headline, reasons, text }, { trigger: 'scrape', reply: { count: scraped.count, result } });
   }
-  return record(null, trigger);
+  return record(null, 'button');
 }

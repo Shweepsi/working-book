@@ -71,8 +71,7 @@ qui en sont la source.
 
 Un seul bouton, **Rapport auto** : il remplit les critères, presse Search,
 élargit la pagination et envoie toutes les pages. Sans adresse de serveur
-configurée, il reste verrouillé. (Le bouton **Lancer la recherche**, qui
-préparait la grille sans rien envoyer, a été retiré en 2.10.0.)
+configurée, il reste verrouillé.
 
 Pendant l'exécution le bouton se verrouille, change de libellé et tourne, et le
 panneau compte les pages et les lignes ; à la fin il affiche
@@ -92,7 +91,7 @@ la progression là où elle en est.
 
 Fermer le **navigateur**, en revanche, interrompt tout — et la progression
 enregistrée, elle, survit sur le disque. Longtemps, le panneau la relisait au
-lancement suivant et s'ouvrait sur « Import en cours… », boutons verrouillés,
+lancement suivant et s'ouvrait sur « Import en cours… », bouton verrouillé,
 sans issue : seule une exécution terminée efface cette trace, et un bouton
 verrouillé n'en lance aucune. Deux verrous s'en chargent désormais : au
 démarrage du navigateur toute progression trouvée est effacée — aucune
@@ -104,7 +103,7 @@ Déclarer ce panneau a un prix, assumé : le navigateur cesse alors d'émettre
 l'événement de clic sur l'icône, donc le clic ouvre le panneau au lieu de
 lancer directement. Le lancement passe par le bouton.
 
-L'enchaînement complet, lui, est inchangé :
+L'enchaînement complet :
 
 1. **la recherche** — les quatre critères sont remplis puis Search est pressé ;
 2. **l'agrandissement de la page** — la pagination est poussée à son maximum,
@@ -125,12 +124,8 @@ nombre de lignes que la grille affichait : les deux diffèrent dès qu'une ligne
 ne se décode pas, et annoncer le second reviendrait à revendiquer un import qui
 n'a pas eu lieu.
 
-Pendant tout ce temps l'envoi automatique est suspendu — c'est l'exécution qui
-possède les envois, sans quoi l'observateur reposterait chaque page une seconde
-fois, et une fois le rapport précédent avant même que la recherche n'aboutisse.
-
-Sur une page sans formulaire de recherche, le lancement retombe sur l'ancien
-comportement : envoyer la grille affichée, telle quelle.
+Sur une page sans formulaire de recherche, le bouton envoie la grille
+affichée, telle quelle.
 
 ## Utilisation
 
@@ -160,8 +155,8 @@ exécution. Les réglages ne sont pas dans le panneau : clic droit sur l'icône 
 ## Critères de recherche
 
 À chaque **Rapport auto**, l'extension **remplit les critères et appuie sur
-Search** elle-même. La recherche automatique à intervalle régulier a été
-retirée en 2.10.0 : l'import ne part plus que du bouton.
+Search** elle-même. Rien ne se lance à intervalle régulier : la recherche
+automatique a été retirée en 2.10.0, avec le bouton **Lancer la recherche**.
 
 Réglables dans les options :
 
@@ -169,6 +164,7 @@ Réglables dans les options :
 | --- | --- | --- |
 | Facility | `221` | installation |
 | Work Center | `COATER` | centre de charge |
+
 La pagination n'est pas réglable, et c'est délibéré : il n'y avait qu'une seule
 bonne réponse — le maximum proposé, puis toutes les pages — et l'exposer n'a
 jamais produit qu'une valeur oubliée qui cassait un import plus tard.
@@ -206,14 +202,16 @@ disent, car un plafond silencieux est un import tronqué sans avertissement.
 Sur PMS230 le contrôle est un menu, où seule une entrée existante se clique :
 50 y est le maximum réel.
 
-Le **parcours des pages**, lui, n'a aucun plafond. L'extension envoie une page,
+Le **parcours des pages** va jusqu'à 20 pages (`MAX_PAGES`, `background.js`).
+L'extension envoie une page,
 demande la suivante, et **attend que la grille ait réellement changé** avant de
 lire — attendre qu'elle se stabilise ne suffit pas, puisqu'elle est déjà immobile
 pendant l'aller-retour serveur : le parcours s'arrêtait alors au bout de deux
 pages sur trente, croyant être arrivé au bout. Il s'arrête pour de bon quand un
 clic ne change plus rien. Chaque envoi s'ajoute et une ligne revue est mise à
-jour, jamais dupliquée, donc un recouvrement est sans conséquence. Réglé sur 20
-pages, `1` pour désactiver.
+jour, jamais dupliquée, donc un recouvrement est sans conséquence. Au-delà de
+20 pages la lecture est incomplète : le compte-rendu le dit, et aucune ligne
+n'est retirée du Schedule.
 
 Les dates **ne sont pas réglables** : `-14` / `+60` jours depuis aujourd'hui,
 fixés dans `config.js` (`WB_WINDOW`). Tous les postes demandent ainsi la même
@@ -374,7 +372,7 @@ besoin une fois l'écran compris.
   toucher** au rapport déjà stocké.
 - **Tout envoi s'ajoute** au rapport, jamais ne le remplace. Réenvoyer une même
   page met ses lignes à jour au lieu de les dupliquer (clé `schedule|MO`), donc
-  un envoi automatique de trop est sans conséquence. Retirer un schedule se fait
+  un envoi de trop est sans conséquence. Retirer un schedule se fait
   depuis l'onglet Schedule de l'app.
 
 ## Ce qui sort du poste
