@@ -21,16 +21,19 @@ const WB_DEFAULTS = {
   // and what the run reports as imported. The others are mirrors — their
   // refusal is said out loud, but it does not make the run a failure.
   apiBases: [WB_PROD, WB_DEV],
-  // Search criteria. The dates are offsets in days from today, not fixed
-  // dates: a hard-coded 20260718 would silently go stale the next morning and
-  // the operator would never know the window had drifted.
+  // Search criteria.
   autoSearch: false,
   searchEveryMin: 15,
   facility: '221',
   workCenter: 'COATER',
-  fromOffset: -7,
-  toOffset: 14,
 };
+
+// The search window. Not a setting: every station has to ask M3 for the same
+// window, or the Schedule depends on which one searched last — and a value
+// stored by an old options page would otherwise outlive every change made
+// here. Offsets in days from today, not fixed dates: a hard-coded 20260718
+// would silently go stale the next morning and nobody would notice.
+const WB_WINDOW = Object.freeze({ fromOffset: -14, toOffset: 60 });
 
 function wbCleanBase(value) {
   return String(value ?? '').trim().replace(/\/+$/, '');
@@ -86,5 +89,6 @@ async function wbConfig() {
   // install that never stored a list — indistinguishable from one that did —
   // and the migration below would never see the single address it exists for.
   const stored = await chrome.storage.sync.get({ ...WB_DEFAULTS, apiBases: null, apiBase: '' });
-  return { ...WB_DEFAULTS, ...stored, apiBases: wbBasesFrom(stored) };
+  // The window comes last: offsets an older version stored are never read.
+  return { ...WB_DEFAULTS, ...stored, apiBases: wbBasesFrom(stored), ...WB_WINDOW };
 }

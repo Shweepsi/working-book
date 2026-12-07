@@ -108,21 +108,14 @@
         <label for="workCenter">Work Center</label>
         <input id="workCenter" type="text" placeholder="COATER" spellcheck="false" />
       </div>
-      <div>
-        <label for="fromOffset">From Start Date</label>
-        <input id="fromOffset" type="text" inputmode="numeric" placeholder="-7" />
-      </div>
-      <div>
-        <label for="toOffset">To Start Date</label>
-        <input id="toOffset" type="text" inputmode="numeric" placeholder="14" />
-      </div>
     </div>
     <div class="hint">
-      Les dates sont des <strong>décalages en jours par rapport à aujourd’hui</strong>,
-      pas des dates fixes : <code>-7</code> et <code>14</code> demandent la
-      fenêtre allant d’une semaine en arrière à deux semaines en avant, et
-      restent justes tous les jours. Laisser un critère vide, c’est garder ce
-      que l’écran affiche déjà.
+      Laisser un critère vide, c’est garder ce que l’écran affiche déjà.
+      <br /><br />
+      Les dates ne sont pas réglables : chaque recherche demande
+      <strong>de deux semaines en arrière à deux mois en avant</strong>
+      (<code>-14</code> → <code>+60</code> jours), recalculé chaque jour, sur
+      tous les postes.
       <br /><br />
       La pagination n’est pas réglable : l’extension prend le maximum de lignes
       par page qu’Infor propose, puis parcourt les pages suivantes jusqu’à la

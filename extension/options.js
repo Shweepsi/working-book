@@ -36,8 +36,6 @@ async function load() {
   $('searchEveryMin').value = cfg.searchEveryMin;
   $('facility').value = cfg.facility;
   $('workCenter').value = cfg.workCenter;
-  $('fromOffset').value = cfg.fromOffset;
-  $('toOffset').value = cfg.toOffset;
 }
 
 function readForm() {
@@ -47,8 +45,6 @@ function readForm() {
     searchEveryMin: Math.max(1, intOr($('searchEveryMin').value, 15)),
     facility: $('facility').value.trim(),
     workCenter: $('workCenter').value.trim(),
-    fromOffset: intOr($('fromOffset').value, -7),
-    toOffset: intOr($('toOffset').value, 14),
   };
 }
 
@@ -74,6 +70,8 @@ async function save() {
   // be read again by any install that had not yet stored a list, and quietly
   // win over what was just saved here.
   await chrome.storage.sync.remove('apiBase');
+  // The search window used to be a setting; it is fixed in config.js now.
+  await chrome.storage.sync.remove(['fromOffset', 'toOffset']);
   await chrome.storage.sync.set(cfg);
   $('apiBases').value = cfg.apiBases.join('\n');
   say('Réglages enregistrés.', 'ok');
