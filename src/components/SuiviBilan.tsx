@@ -400,6 +400,10 @@ function RejectsTable({ r }: { r: BilanRejects }) {
 }
 
 /** The rows to look at; with `onPick` (on screen), each one brings its cells up in Suivi. */
+/** Who a row to look at is for: the Loading or the Unloading operator. */
+const SideTag = ({ side }: { side?: 'loading' | 'unloading' }) =>
+  side ? <span className={`sb-side-tag is-${side}`}>{side === 'loading' ? 'Loading' : 'Unloading'}</span> : null;
+
 function Checks({ checks, onPick }: { checks: BilanCheck[]; onPick?: (range: string) => void }) {
   if (!checks.length) return <p className="sb-none">Rien à signaler.</p>;
   return (
@@ -408,13 +412,21 @@ function Checks({ checks, onPick }: { checks: BilanCheck[]; onPick?: (range: str
         <li key={i}>
           {onPick && x.range ? (
             <button type="button" className="sb-check" onClick={() => onPick(x.range as string)} title="Voir la ligne dans Suivi">
-              <span>{x.text}</span>
+              <span className="sb-check-text">
+                <SideTag side={x.side} />
+                {x.text}
+              </span>
               <span className="sb-go" aria-hidden="true">
                 <NextIcon size={14} />
               </span>
             </button>
           ) : (
-            <span className="sb-check is-static">{x.text}</span>
+            <span className="sb-check is-static">
+              <span className="sb-check-text">
+                <SideTag side={x.side} />
+                {x.text}
+              </span>
+            </span>
           )}
         </li>
       ))}

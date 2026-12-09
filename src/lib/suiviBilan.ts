@@ -72,6 +72,8 @@ export interface BilanColour {
 /** A row to look at: one sentence, and where it is, to bring it up there. */
 export interface BilanCheck {
   text: string;
+  /** Who it is for: the operator at Début de Ligne or at Fin de Ligne; none for a remark about both. */
+  side?: 'loading' | 'unloading';
   /** Where it is in Suivi ("Suivi!N47:AA47"); none for a remark about the whole block. */
   range?: string;
 }

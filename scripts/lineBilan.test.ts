@@ -32,10 +32,10 @@ test('a dimension keyed wrong is caught even though the colour adds up', () => {
   const b = computeLineBilan(d);
   assert.equal(b.totals.delta, 0);
   assert.deepEqual(
-    b.checks.map((c) => [c.text, c.range]),
+    b.checks.map((c) => [c.side, c.text, c.range]),
     [
-      ['Loading, ligne 13 (6000 x 424) : 54 consommées pour 56 sorties (Δ −2).', 'Suivi!B13:L13'],
-      ['Loading, ligne 14 (6000 x 442) : 2 lites consommées, rien de cette dimension à l’unloading.', 'Suivi!B14:L14'],
+      ['loading', 'Ligne 13 (6000 x 424) : 54 consommées pour 56 sorties.', 'Suivi!B13:L13'],
+      ['loading', 'Ligne 14 (6000 x 442) : 2 lites consommées, rien de cette dimension à l’unloading.', 'Suivi!B14:L14'],
     ],
   );
 });
@@ -49,9 +49,9 @@ test('more consumed than out points at Unloading; out but never consumed too', (
       scraps: [scrap(33, 5850, '2', 13, 'c:GEN2')],
     }),
     [
-      'Loading, ligne 31 (5850 x 2.1) : 123 lites consommées, rien de cette dimension à l’unloading.',
-      'Unloading, ligne 31 (5850 x 2) : 123 lites sorties, cette dimension n’est pas consommée au loading.',
-      'Unloading, ligne 32 (6000 x 6) : 10 consommées pour 9 sorties (Δ +1).',
+      'Ligne 31 (5850 x 2.1) : 123 lites consommées, rien de cette dimension à l’unloading.',
+      'Ligne 31 (5850 x 2) : 123 lites sorties, cette dimension n’est pas consommée au loading.',
+      'Ligne 32 (6000 x 6) : 10 consommées pour 9 sorties.',
     ],
   );
 });
@@ -71,5 +71,29 @@ test('nothing while a colour is only on one side, nor when every dimension adds 
 
 test('a single lite reads singular', () => {
   const x = dimGapCheck({ dim: '6000 x 8', dl: 1, out: 0, dlAt: { row: 9, range: 'Suivi!B9:L9' } });
-  assert.equal(x?.check.text, 'Loading, ligne 9 (6000 x 8) : 1 lite consommée, rien de cette dimension à l’unloading.');
+  assert.equal(x?.check.text, 'Ligne 9 (6000 x 8) : 1 lite consommée, rien de cette dimension à l’unloading.');
+});
+
+test('who a row is for, and the TAG rules', () => {
+  const d: LineData = {
+    colours: [colour('SN51', 3)],
+    loading: [{ ...jumbo(4, 6000, '6', 5, 'c:SN51'), tag: '' }],
+    unloading: [{ ...rack(4, 6000, '6', 5, 'c:SN51'), tag: '2112' }],
+    scraps: [],
+  };
+  const b = computeLineBilan(d);
+  assert.deepEqual(
+    b.checks.map((c) => [c.side, c.text]),
+    [
+      ['loading', 'Ligne 4 : N° TAG manquant.'],
+      ['unloading', 'Ligne 4 (2112) : N° TAG à 4 chiffres (10 ou 11 attendus).'],
+    ],
+  );
+  // Letters in a TAG of the right length are no longer flagged: only its length is.
+  assert.equal(computeLineBilan({ ...d, unloading: [{ ...rack(4, 6000, '6', 5, 'c:SN51'), tag: '21130A7201' }], loading: [jumbo(4, 6000, '6', 5, 'c:SN51')] }).checks.length, 0);
+});
+
+test('rows under no colour have no side', () => {
+  const b = computeLineBilan({ colours: [], loading: [jumbo(4, 6000, '6', 5, 'c:none')], unloading: [], scraps: [] });
+  assert.deepEqual(b.checks.map((c) => [c.side, c.text]), [[undefined, 'Ces lignes ne sont sous aucune couleur.']]);
 });

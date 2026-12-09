@@ -55,7 +55,6 @@ export interface DimGap {
   outAt?: Where;
 }
 
-const signed = (n: number) => (n > 0 ? `+${fmtNum(n)}` : `−${fmtNum(-n)}`);
 const lites = (n: number) => `${fmtNum(n)} lite${Math.abs(n) > 1 ? 's' : ''}`;
 
 /**
@@ -71,12 +70,12 @@ export function dimGapCheck(g: DimGap): { at: number; check: BilanCheck } | null
   const toLoading = g.out === 0 || (g.dl > 0 && delta < 0);
   const at = toLoading ? g.dlAt : g.outAt;
   if (!at) return null;
-  const head = `${toLoading ? 'Loading' : 'Unloading'}, ligne ${at.row} (${g.dim})`;
+  const head = `Ligne ${at.row} (${g.dim})`;
   let what: string;
   if (g.out === 0) what = `${lites(g.dl)} consommée${g.dl > 1 ? 's' : ''}, rien de cette dimension à l’unloading`;
   else if (g.dl === 0) what = `${lites(g.out)} sortie${g.out > 1 ? 's' : ''}, cette dimension n’est pas consommée au loading`;
-  else what = `${fmtNum(g.dl)} consommée${g.dl > 1 ? 's' : ''} pour ${fmtNum(g.out)} sortie${g.out > 1 ? 's' : ''} (Δ ${signed(delta)})`;
-  return { at: at.row * 3 + (toLoading ? 0 : 1), check: { text: `${head} : ${what}.`, range: at.range } };
+  else what = `${fmtNum(g.dl)} consommée${g.dl > 1 ? 's' : ''} pour ${fmtNum(g.out)} sortie${g.out > 1 ? 's' : ''}`;
+  return { at: at.row * 3 + (toLoading ? 0 : 1), check: { text: `${head} : ${what}.`, side: toLoading ? 'loading' : 'unloading', range: at.range } };
 }
 
 const short = (defect: string) => defect.split(' - ')[0] || defect;
@@ -98,7 +97,8 @@ export function computeLineBilan(d: LineData): SuiviBilan {
   for (const c of d.colours) if (c.name.trim()) colourOf(c.id);
 
   const look = (c: Acc, side: number, r: { row: number; range: string }, label: string, issues: string[]) => {
-    if (issues.length) c.checks.push({ at: r.row * 3 + side, check: { text: `${label} : ${issues.join(', ')}.`, range: r.range } });
+    if (issues.length)
+      c.checks.push({ at: r.row * 3 + side, check: { text: `${label} : ${issues.join(', ')}.`, side: side === 0 ? 'loading' : 'unloading', range: r.range } });
   };
   let empty = true;
   // A row's dimension, when both its length and its thickness are typed (a half-typed one has its own check).
@@ -123,7 +123,7 @@ export function computeLineBilan(d: LineData): SuiviBilan {
       g.dl += r.conso ?? 0;
       g.dlAt = first(g.dlAt, r);
     }
-    look(c, 0, r, `Loading, ligne ${r.row}${r.tag.trim() ? ` (${r.tag.trim()})` : ''}`, loadingIssues(r));
+    look(c, 0, r, `Ligne ${r.row}${r.tag.trim() ? ` (${r.tag.trim()})` : ''}`, loadingIssues(r));
   }
 
   for (const r of d.unloading) {
@@ -142,7 +142,7 @@ export function computeLineBilan(d: LineData): SuiviBilan {
       g.out += r.lites ?? 0;
       g.outAt = first(g.outAt, r);
     }
-    look(c, 1, r, `Unloading, ligne ${r.row}${r.tag.trim() ? ` (${r.tag.trim()})` : ''}`, unloadingIssues(r));
+    look(c, 1, r, `Ligne ${r.row}${r.tag.trim() ? ` (${r.tag.trim()})` : ''}`, unloadingIssues(r));
   }
 
   for (const s of d.scraps) {
@@ -190,7 +190,7 @@ export function computeLineBilan(d: LineData): SuiviBilan {
         if (x) c.checks.push(x);
       }
     const checks = c.checks.sort((a, b) => a.at - b.at).map((x) => x.check);
-    if (c.none) checks.unshift({ text: 'Ces lignes ne sont sous aucune couleur : écris la couleur en N° TAG sur la ligne au-dessus d’elles.' });
+    if (c.none) checks.unshift({ text: 'Ces lignes ne sont sous aucune couleur.' });
     out.push({ name: c.name, none: c.none, inDl: c.inDl, inFl: c.inFl, totals: closeTotals(c.raw), rejects: closeRejects([c.acc], c.raw.rejetsM2), checks });
   }
   // Rows under no colour last: what to fix, after the production.
