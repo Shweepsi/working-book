@@ -127,7 +127,6 @@ const missing = (names: (string | false)[]) => {
 export function tagIssue(tag: string): string {
   const t = tag.trim();
   if (!t) return 'N° TAG manquant';
-  if (!/^\d+$/.test(t)) return `N° TAG « ${t} » : que des chiffres`;
   return TAG_DIGITS.includes(t.length) ? '' : `N° TAG à ${t.length} chiffres (${TAG_DIGITS.join(' ou ')} attendus)`;
 }
 
