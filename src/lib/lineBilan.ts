@@ -58,9 +58,10 @@ export interface DimGap {
 const lites = (n: number) => `${fmtNum(n)} lite${Math.abs(n) > 1 ? 's' : ''}`;
 
 /**
- * A dimension whose lites don't add up, as a row to look at on the side most
- * likely wrong; null when it adds up. The side:
- *   - only one side has the dimension: that side (its rows are the ones to see);
+ * A dimension whose lites don't add up, as a row to look at; null when it adds up.
+ * Either side can be the one at fault, so the check has no side (no badge): a click
+ * goes to the side most likely wrong, which is where the first row is taken from:
+ *   - only one side has the dimension: that side;
  *   - more out than consumed: Loading (its Consommées are short);
  *   - more consumed than out: Unloading (lites or scraps are missing).
  */
@@ -74,7 +75,7 @@ export function dimGapCheck(g: DimGap): { at: number; check: BilanCheck } | null
   if (g.out === 0) what = `${lites(g.dl)} consommée${g.dl > 1 ? 's' : ''}, rien de cette dimension à l’unloading`;
   else if (g.dl === 0) what = `${lites(g.out)} sortie${g.out > 1 ? 's' : ''}, cette dimension n’est pas consommée au loading`;
   else what = `${fmtNum(g.dl)} consommée${g.dl > 1 ? 's' : ''} pour ${fmtNum(g.out)} sortie${g.out > 1 ? 's' : ''}`;
-  return { at: at.row * 3 + (toLoading ? 0 : 1), check: { text: `${g.dim} : ${what}.`, side: toLoading ? 'loading' : 'unloading', range: at.range } };
+  return { at: at.row * 3 + (toLoading ? 0 : 1), check: { text: `${g.dim} : ${what}.`, range: at.range } };
 }
 
 const short = (defect: string) => defect.split(' - ')[0] || defect;

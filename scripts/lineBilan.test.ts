@@ -22,7 +22,7 @@ const scrap = (row: number, dim: number, ep: string, qty: number, c = 'c:SN70/37
 
 const texts = (d: LineData) => computeLineBilan(d).checks.map((c) => c.text);
 
-test('a dimension keyed wrong is caught even though the colour adds up', () => {
+test('a dimension keyed wrong is caught even though the colour adds up, with no side: either could be wrong', () => {
   const d: LineData = {
     colours: [colour('SN70/37', 12)],
     loading: [jumbo(13, 6000, '424', 54), jumbo(14, 6000, '442', 2)],
@@ -34,13 +34,13 @@ test('a dimension keyed wrong is caught even though the colour adds up', () => {
   assert.deepEqual(
     b.checks.map((c) => [c.side, c.text, c.range]),
     [
-      ['loading', '6000 x 424 : 54 consommées pour 56 sorties.', 'Suivi!B13:L13'],
-      ['loading', '6000 x 442 : 2 lites consommées, rien de cette dimension à l’unloading.', 'Suivi!B14:L14'],
+      [undefined, '6000 x 424 : 54 consommées pour 56 sorties.', 'Suivi!B13:L13'],
+      [undefined, '6000 x 442 : 2 lites consommées, rien de cette dimension à l’unloading.', 'Suivi!B14:L14'],
     ],
   );
 });
 
-test('more consumed than out points at Unloading; out but never consumed too', () => {
+test('more consumed than out; out but never consumed too', () => {
   assert.deepEqual(
     texts({
       colours: [colour('GEN2', 30)],
