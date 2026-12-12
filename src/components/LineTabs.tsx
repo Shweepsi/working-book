@@ -215,7 +215,7 @@ function BlockHead({ block, side, onShow }: BlockHeadProps) {
   const summary =
     side === 'loading'
       ? `${plural(block.loading.length, 'jumbo')} · ${fmtNum(sum(block.loading.map((r) => r.conso)))} consommées · ${m2(block.loading.reduce((n, r) => n + area(r.dim, r.conso), 0))} m²`
-      : `${plural(block.unloading.length, 'rack')} · ${fmtNum(lites)} lites · ${fmtNum(scrapped)} scraps (${pct(scrapped, lites + scrapped)})`;
+      : `${plural(block.unloading.length, 'paquet')} · ${fmtNum(lites)} lites · ${fmtNum(scrapped)} scraps (${pct(scrapped, lites + scrapped)})`;
   const colour = block.colour;
   return (
     <header className="ln-block-head">

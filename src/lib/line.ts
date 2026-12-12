@@ -104,7 +104,7 @@ export function toLineData(records: Iterable<LineRecord>): LineData {
 }
 
 /** A thickness the way the template's rows hold it: upper case, no spaces. */
-export const normEp = (raw: string) => raw.trim().replace(/\s+/g, '').toUpperCase();
+export const normEp = (raw: string) => raw.trim().replace(/\s+/g, '').replace(/,/g, '.').toUpperCase();
 
 /** « 6000 x 6 », the bilan's dimension; « Sans dimension » when neither is known. */
 export function dimLabel(dim: number | null, ep: string): string {
@@ -127,8 +127,8 @@ const missing = (names: (string | false)[]) => {
 export function tagIssue(tag: string): string {
   const t = tag.trim();
   if (!t) return 'N° TAG manquant';
-  if (!/^\d+$/.test(t)) return `N° TAG « ${t} » : que des chiffres`;
-  return TAG_DIGITS.includes(t.length) ? '' : `N° TAG à ${t.length} chiffres (${TAG_DIGITS.join(' ou ')} attendus)`;
+  if (TAG_DIGITS.includes(t.length)) return '';
+  return `N° TAG à ${t.length} ${/^\d+$/.test(t) ? 'chiffres' : 'caractères'} (${TAG_DIGITS.join(' ou ')} attendus)`;
 }
 
 /** A jumbo's problems, as short sentences (none when it looks complete). */

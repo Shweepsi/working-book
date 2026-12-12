@@ -4158,6 +4158,10 @@ button.sb-check:focus-visible { outline: 2px solid var(--accent); outline-offset
 .sb-shift-none { text-align: center !important; color: var(--ink-faint); font-style: italic; }
 .sb-table td.is-bad { color: var(--flag-unsched-fg); font-weight: 650; }
 .sb-check.is-static { min-height: 0; }
+.sb-check-text { min-width: 0; }
+.sb-side-tag { display: inline-block; margin-right: var(--space-4); padding: 0 var(--space-3); border: 1px solid; border-radius: var(--radius-sm); font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; vertical-align: 1px; }
+.sb-side-tag.is-loading { background: var(--hl-blue); border-color: var(--flag-note-bd); color: var(--flag-note-fg); }
+.sb-side-tag.is-unloading { background: var(--hl-green); border-color: var(--flag-ok-bd); color: var(--flag-ok-fg); }
 .sb-go { flex: none; font-size: 20px; line-height: 1; color: var(--ink-faint); }
 button.sb-check:hover .sb-go { color: var(--accent); }
 
