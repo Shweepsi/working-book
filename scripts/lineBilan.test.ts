@@ -5,7 +5,7 @@
 // both come up as rows to look at, each on the side to fix.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { LineData } from '../src/lib/line.ts';
+import { normEp, tagIssue, type LineData } from '../src/lib/line.ts';
 import { computeLineBilan, dimGapCheck } from '../src/lib/lineBilan.ts';
 
 const colour = (name: string, row: number) => ({ id: `c:${name}`, kind: 'colour' as const, row, range: `Suivi!B${row}`, name });
@@ -96,4 +96,46 @@ test('who a row is for, and the TAG rules', () => {
 test('rows under no colour have no side', () => {
   const b = computeLineBilan({ colours: [], loading: [jumbo(4, 6000, '6', 5, 'c:none')], unloading: [], scraps: [] });
   assert.deepEqual(b.checks.map((c) => [c.side, c.text]), [[undefined, 'Ces lignes ne sont sous aucune couleur.']]);
+});
+
+test('a side with rows but no lites typed is not a missing dimension', () => {
+  const colours = [colour('SN51', 3)];
+  const at = (d: LineData) => computeLineBilan(d).checks.filter((c) => c.text.startsWith('6000 x 6')).map((c) => [c.text, c.range]);
+  // Consommées left blank: nothing else flags it, so the gap must point at that Loading row.
+  assert.deepEqual(
+    at({ colours, loading: [{ ...jumbo(4, 6000, '6', 0, 'c:SN51'), conso: null, lites: 30 }], unloading: [rack(5, 6000, '6', 25, 'c:SN51')], scraps: [] }),
+    [['6000 x 6 : 0 consommée pour 25 sorties.', 'Suivi!B4:L4']],
+  );
+  assert.deepEqual(
+    at({ colours, loading: [jumbo(4, 6000, '6', 20, 'c:SN51')], unloading: [{ ...rack(5, 6000, '6', 0, 'c:SN51'), lites: null }], scraps: [] }),
+    [['6000 x 6 : 20 consommées pour 0 sortie.', 'Suivi!N5:AA5']],
+  );
+});
+
+test('a row with half a dimension holds back its colour’s dimension checks', () => {
+  assert.deepEqual(
+    texts({ colours: [colour('SN51', 3)], loading: [jumbo(4, 6000, '', 20, 'c:SN51')], unloading: [rack(4, 6000, '6', 20, 'c:SN51')], scraps: [] }),
+    ['21200045871 : épaisseur manquante.'],
+  );
+});
+
+test('a scrap alone does not start the dimension checks: a paquet does', () => {
+  assert.deepEqual(
+    texts({
+      colours: [colour('SN51', 3)],
+      loading: [jumbo(4, 6000, '6', 30, 'c:SN51'), jumbo(5, 6000, '8', 10, 'c:SN51')],
+      unloading: [],
+      scraps: [scrap(4, 6000, '6', 1, 'c:SN51')],
+    }),
+    [],
+  );
+});
+
+test('a thickness typed with a decimal comma is the same thickness', () => {
+  assert.equal(normEp(' 2,1 '), '2.1');
+});
+
+test('a short TAG with letters is counted in characters', () => {
+  assert.equal(tagIssue('12AB'), 'N° TAG à 4 caractères (10 ou 11 attendus)');
+  assert.equal(tagIssue('2112'), 'N° TAG à 4 chiffres (10 ou 11 attendus)');
 });

@@ -39,6 +39,10 @@ interface Acc {
   checks: { at: number; check: BilanCheck }[];
   /** Lites consumed and gone out (racks + scraps), by « length x thickness ». */
   gaps: Map<string, DimGap>;
+  /** A paquet has been entered at Unloading (a scrap alone doesn’t count). */
+  packs: boolean;
+  /** A row lacks its length or thickness: its lites would be missing from one side of a dimension. */
+  partial: boolean;
 }
 
 interface Where {
@@ -61,19 +65,19 @@ const lites = (n: number) => `${fmtNum(n)} lite${Math.abs(n) > 1 ? 's' : ''}`;
  * A dimension whose lites don't add up, as a row to look at; null when it adds up.
  * Either side can be the one at fault, so the check has no side (no badge): a click
  * goes to the side most likely wrong, which is where the first row is taken from:
- *   - only one side has the dimension: that side;
+ *   - only one side has rows of the dimension: that side;
  *   - more out than consumed: Loading (its Consommées are short);
  *   - more consumed than out: Unloading (lites or scraps are missing).
  */
 export function dimGapCheck(g: DimGap): { at: number; check: BilanCheck } | null {
   const delta = Math.round((g.dl - g.out) * 1000) / 1000;
   if (!delta) return null;
-  const toLoading = g.out === 0 || (g.dl > 0 && delta < 0);
+  const toLoading = !g.outAt || (!!g.dlAt && delta < 0);
   const at = toLoading ? g.dlAt : g.outAt;
   if (!at) return null;
   let what: string;
-  if (g.out === 0) what = `${lites(g.dl)} consommée${g.dl > 1 ? 's' : ''}, rien de cette dimension à l’unloading`;
-  else if (g.dl === 0) what = `${lites(g.out)} sortie${g.out > 1 ? 's' : ''}, cette dimension n’est pas consommée au loading`;
+  if (!g.outAt) what = `${lites(g.dl)} consommée${g.dl > 1 ? 's' : ''}, rien de cette dimension à l’unloading`;
+  else if (!g.dlAt) what = `${lites(g.out)} sortie${g.out > 1 ? 's' : ''}, cette dimension n’est pas consommée au loading`;
   else what = `${fmtNum(g.dl)} consommée${g.dl > 1 ? 's' : ''} pour ${fmtNum(g.out)} sortie${g.out > 1 ? 's' : ''}`;
   return { at: at.row * 3 + (toLoading ? 0 : 1), check: { text: `${g.dim} : ${what}.`, range: at.range } };
 }
@@ -88,7 +92,7 @@ export function computeLineBilan(d: LineData): SuiviBilan {
     const key = name ?? NO_COLOUR;
     let c = colours.get(key);
     if (!c) {
-      c = { name: key, none: name === null, inDl: false, inFl: false, raw: emptyTotals(), acc: rejectAcc(), checks: [], gaps: new Map() };
+      c = { name: key, none: name === null, inDl: false, inFl: false, raw: emptyTotals(), acc: rejectAcc(), checks: [], gaps: new Map(), packs: false, partial: false };
       colours.set(key, c);
     }
     return c;
@@ -106,7 +110,10 @@ export function computeLineBilan(d: LineData): SuiviBilan {
   let empty = true;
   // A row's dimension, when both its length and its thickness are typed (a half-typed one has its own check).
   const gapOf = (c: Acc, dim: number | null, ep: string): DimGap | null => {
-    if (dim === null || !ep.trim()) return null;
+    if (dim === null || !ep.trim()) {
+      c.partial = true;
+      return null;
+    }
     const label = dimLabel(dim, ep);
     let g = c.gaps.get(label);
     if (!g) c.gaps.set(label, (g = { dim: label, dl: 0, out: 0 }));
@@ -134,6 +141,7 @@ export function computeLineBilan(d: LineData): SuiviBilan {
     empty = false;
     const c = colourOf(r.colour);
     c.inFl = true;
+    c.packs = true;
     c.raw.fl += r.lites ?? 0;
     c.raw.flM2 += area(r.dim, r.lites);
     const label = dimLabel(r.dim, r.ep);
@@ -186,8 +194,8 @@ export function computeLineBilan(d: LineData): SuiviBilan {
     if (!(c.raw.dl || c.raw.fl || c.raw.rejets || c.checks.length || c.acc.dims.size || c.inDl || c.inFl)) continue;
     used.push(c);
     for (const k of Object.keys(all) as (keyof BilanTotals)[]) all[k] += c.raw[k];
-    // Dimension by dimension, once a colour has rows on both sides (before, every lite is legitimately on one side).
-    if (!c.none && c.inDl && c.inFl)
+    // Dimension by dimension, once a colour has jumbos and paquets (before, every lite is legitimately on one side).
+    if (!c.none && c.inDl && c.packs && !c.partial)
       for (const g of c.gaps.values()) {
         const x = dimGapCheck(g);
         if (x) c.checks.push(x);

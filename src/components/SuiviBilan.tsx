@@ -399,11 +399,11 @@ function RejectsTable({ r }: { r: BilanRejects }) {
   );
 }
 
-/** The rows to look at; with `onPick` (on screen), each one brings its cells up in Suivi. */
 /** Who a row to look at is for: the Loading or the Unloading operator. */
 const SideTag = ({ side }: { side?: 'loading' | 'unloading' }) =>
   side ? <span className={`sb-side-tag is-${side}`}>{side === 'loading' ? 'Loading' : 'Unloading'}</span> : null;
 
+/** The rows to look at; with `onPick` (on screen), each one brings its cells up in Suivi. */
 function Checks({ checks, onPick }: { checks: BilanCheck[]; onPick?: (range: string) => void }) {
   if (!checks.length) return <p className="sb-none">Rien à signaler.</p>;
   return (
