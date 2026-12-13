@@ -198,7 +198,7 @@ export function computeLineBilan(d: LineData): SuiviBilan {
     if (!c.none && c.inDl && c.packs && !c.partial)
       for (const g of c.gaps.values()) {
         const x = dimGapCheck(g);
-        if (x) c.checks.push({ at: x.at, check: { ...x.check, dim: g.dim, key: `${c.name}|${x.check.text}` } });
+        if (x) c.checks.push({ at: x.at, check: { ...x.check, id: `${c.name}|${g.dim}`, key: `${c.name.slice(0, 80)}|${x.check.text}`.slice(0, 300) } });
       }
     const checks = c.checks.sort((a, b) => a.at - b.at).map((x) => x.check);
     if (c.none) checks.unshift({ text: 'Ces lignes ne sont sous aucune couleur.' });

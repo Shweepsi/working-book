@@ -421,8 +421,8 @@ const TickIcon = () => (
 function Checks({ checks, done = [], showColour, onPick, onValidate, onUndo }: { checks: BilanCheck[]; done?: { check: BilanCheck; comment: string }[]; showColour?: boolean; onPick?: (range: string) => void; onValidate?: (key: string, comment: string) => void; onUndo?: (key: string) => void }) {
   const [asking, setAsking] = useState<string | null>(null);
   const [comment, setComment] = useState('');
-  const ask = (key: string | null) => {
-    setAsking(key);
+  const ask = (id: string | null) => {
+    setAsking(id);
     setComment('');
   };
   const confirm = (key: string) => {
@@ -434,7 +434,7 @@ function Checks({ checks, done = [], showColour, onPick, onValidate, onUndo }: {
   return (
     <ul className="sb-checks">
       {checks.map((x, i) => (
-        <li key={x.key ?? i}>
+        <li key={x.id ?? i}>
           <div className="sb-check-row">
           {onPick && x.range ? (
             <button type="button" className="sb-check" onClick={() => onPick(x.range as string)} title="Voir la ligne dans Suivi">
@@ -456,12 +456,12 @@ function Checks({ checks, done = [], showColour, onPick, onValidate, onUndo }: {
               </span>
             </span>
           )}
-          {onValidate && x.key && asking !== x.key && (
-            <button type="button" className="sb-protect-add sb-validate" onClick={() => ask(x.key as string)} aria-label={`Valider : ${x.text}`}>
+          {onValidate && x.key && asking !== x.id && (
+            <button type="button" className="sb-protect-add sb-validate" onClick={() => ask(x.id as string)} aria-label={`Valider : ${x.text}`}>
               Valider
             </button>
           )}
-          {onValidate && x.key && asking === x.key && (
+          {onValidate && x.key && asking === x.id && (
             <div
               className="sb-protect-form sb-motifs"
               role="group"

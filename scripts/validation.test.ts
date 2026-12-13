@@ -16,9 +16,9 @@ const gapOf = (d: LineData) => computeLineBilan(d).checks.find((c) => c.key);
 
 test('only a dimension gap can be validated', () => {
   const checks = computeLineBilan(shift(49, 35)).checks;
-  assert.deepEqual(checks.map((c) => [c.text, c.dim ?? null, !!c.key]), [
+  assert.deepEqual(checks.map((c) => [c.text, c.id ?? null, !!c.key]), [
     ['N° TAG manquant.', null, false],
-    ['6000 x 6 : 49 consommées pour 35 sorties.', '6000 x 6', true],
+    ['6000 x 6 : 49 consommées pour 35 sorties.', 'SNX70|6000 x 6', true],
   ]);
 });
 
@@ -27,7 +27,7 @@ test('a validated gap leaves the list with its reason, and comes back when undon
   const v = validate(EMPTY_VALIDATIONS, gapOf(d)!.key!, 'découpe 4500');
   const split = splitChecks(computeLineBilan(d).checks, v);
   assert.deepEqual(split.open.map((c) => c.text), ['N° TAG manquant.']);
-  assert.deepEqual(split.done.map((x) => [x.check.dim, x.comment]), [['6000 x 6', 'découpe 4500']]);
+  assert.deepEqual(split.done.map((x) => [x.check.id, x.comment]), [['SNX70|6000 x 6', 'découpe 4500']]);
   assert.equal(open(d, unvalidate(v, gapOf(d)!.key!)).length, 2);
 });
 
@@ -47,4 +47,20 @@ test('whatever is stored reads in shape', () => {
   assert.deepEqual(normalizeValidations({ items: [{ key: 'k', comment: 'poste B' }, { key: 'x', comment: '' }, { key: 'y', motif: 'autre' }, { comment: 'z' }, 3] }), {
     items: [{ key: 'k', comment: 'poste B' }],
   });
+});
+
+test('a gap keeps its identity when its figures change, so a comment being typed stays with it', () => {
+  const [a, b] = [gapOf(shift(49, 35))!, gapOf(shift(52, 35))!];
+  assert.equal(a.id, 'SNX70|6000 x 6');
+  assert.equal(b.id, a.id);
+  assert.notEqual(b.key, a.key);
+});
+
+test('a key fits what the Worker takes, however long the colour name is', () => {
+  const d = shift(49, 35);
+  d.colours[0].name = 'x'.repeat(400);
+  const gap = gapOf(d)!;
+  assert.ok(gap.key!.length <= 300, `${gap.key!.length} characters`);
+  // The sentence stays in the key: new figures still bring the gap back.
+  assert.ok(gap.key!.endsWith('|6000 x 6 : 49 consommées pour 35 sorties.'));
 });

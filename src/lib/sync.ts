@@ -303,7 +303,8 @@ function buildUpdatesPath(): { path: string; skip: Set<SyncDomain> } {
 
 async function pollUpdates(): Promise<void> {
   if (livePollInFlight || liveProbes.size === 0 || !isVisible() || !isOnline()) {
-    scheduleLivePoll();
+    // A round already in flight doesn't cover a probe that has just joined.
+    scheduleLivePoll(livePollInFlight ? 200 : LIVE_POLL_MS);
     return;
   }
   livePollInFlight = true;
@@ -353,7 +354,9 @@ function bindLiveListeners(): void {
 function registerLiveProbe(probe: LiveProbe): () => void {
   liveProbes.add(probe);
   bindLiveListeners();
-  scheduleLivePoll();
+  // Probe right away: what just came on screen may be holding an old copy.
+  stopLivePoll();
+  scheduleLivePoll(0);
   return () => {
     liveProbes.delete(probe);
     if (liveProbes.size === 0) stopLivePoll();
