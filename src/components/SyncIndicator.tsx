@@ -117,14 +117,13 @@ export default function SyncRow() {
   const s = useSyncSummary();
   if (!s) return null;
   return (
-    <div className={`sync-row is-${s.status}`} role="status">
+    // Focusable, so a tap or the keyboard opens the bubble as a hover does.
+    <div className={`sync-row is-${s.status}`} role="status" tabIndex={0}>
       <span className="sync-glyph" aria-hidden="true">{GLYPHS[s.status]}</span>
-      <span className="sync-row-text">
-        <span>{s.text}</span>
+      <span>{s.text}</span>
+      <span className="sync-tip">
         {s.details.map((l) => (
-          <span key={l} className="sync-row-detail">
-            {l}
-          </span>
+          <span key={l}>{l}</span>
         ))}
       </span>
     </div>
