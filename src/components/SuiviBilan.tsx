@@ -10,6 +10,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { frNumber } from '../lib/format';
 import type { Partition } from '../lib/sharedGrid';
 import { dayShifts, useDayBilan, type DayBilan } from '../lib/dayBilan';
 import { area, type LineData } from '../lib/line';
@@ -25,11 +26,11 @@ import type { BilanCheck, BilanColour, BilanRejects, BilanTotals, SuiviBilan } f
 /** What the bilan covers: the shift on screen, or its whole day. */
 export type BilanScope = 'poste' | 'jour';
 
-const fmt = (v: number, digits = 3) => v.toLocaleString('fr-FR', { maximumFractionDigits: digits });
+const fmt = (v: number, digits = 3) => frNumber(digits).format(v);
 const m2 = (v: number) => fmt(v, 2);
 /** Whole m², never « -0 » for a gap that rounds to nothing. */
 const m2Whole = (v: number) => fmt(Math.round(v) || 0, 0);
-const pct = (part: number, whole: number) => (whole > 0 ? `${(part / whole * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %` : '—');
+const pct = (part: number, whole: number) => (whole > 0 ? `${fmt(part / whole * 100, 1)} %` : '—');
 /** A tint that grows with a reject rate, so the dimension and defect that lost the most stand out. */
 const heat = (rate: number): CSSProperties | undefined =>
   rate > 0 ? { background: `color-mix(in srgb, var(--flag-unsched-bd) ${Math.min(55, Math.round(rate * 250))}%, transparent)` } : undefined;
@@ -793,11 +794,12 @@ function ShiftsTable({ day, protection, screen }: { day: DayBilan; protection?: 
 }
 
 /** The day's protection plates: the shift on screen as it is being typed, the other two as read. */
-function useDayProtection(part: Partition, live: ProtectionState, enabled: boolean) {
+function useDayProtection(part: Partition, live: ProtectionState, enabled: boolean, follow: boolean) {
   const shifts = dayShifts(part.date);
   const read = useProtectionOf(
     shifts.map((x) => ({ date: part.date, poste: x.poste })),
     enabled,
+    follow,
   );
   const of = (poste: string) => (poste === part.poste ? live : (read.get(`${part.date}|${poste}`) ?? { lines: [], comment: '' }));
   return {
@@ -937,6 +939,8 @@ interface BilanPrintProps {
   shiftLabel: string;
   dateLabel: string;
   scope: BilanScope;
+  /** Printing would give the bilan now (its sheet open, or a tab that prints it): keep what it shows fresh. */
+  printable: boolean;
 }
 
 /** The figures, then the rejects: for the whole, then every colour in turn when there are several. */
@@ -973,11 +977,11 @@ function PrintBody({ bilan, wholeTitle, children }: { bilan: SuiviBilan; wholeTi
 }
 
 /** The bilan on paper, the shift's or the day's: what printing from the sheet, Loading or Unloading gives. */
-export function BilanPrint({ part, shiftLabel, dateLabel, scope }: BilanPrintProps) {
+export function BilanPrint({ part, shiftLabel, dateLabel, scope, printable }: BilanPrintProps) {
   const bilan = useBilan(part);
   const day = useDayBilan(part.date, part, scope === 'jour');
   const [protection] = useProtection(part);
-  const dayProtection = useDayProtection(part, protection, scope === 'jour');
+  const dayProtection = useDayProtection(part, protection, scope === 'jour', printable);
   // The time it goes to paper (`beforeprint`, where the engine fires it; the
   // last render otherwise).
   const [now, setNow] = useState(() => new Date());

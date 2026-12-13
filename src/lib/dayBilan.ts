@@ -56,7 +56,7 @@ export async function refreshDay(date: string): Promise<void> {
   await Promise.all(dayShifts(date).map((s) => pullShift({ date, poste: s.poste })));
 }
 
-let cache: { key: string; value: DayBilan } | null = null;
+let cache: { key: string; cells: ReadonlyMap<string, unknown> | null; value: DayBilan } | null = null;
 
 /** The day of `date`, with `live` (the shift followed here) as it stands; null when not `enabled`. */
 export function useDayBilan(date: string, live: Partition | null, enabled: boolean): DayBilan | null {
@@ -71,8 +71,10 @@ export function useDayBilan(date: string, live: Partition | null, enabled: boole
     }
   }, [enabled, date]);
   if (!enabled) return null;
-  const key = `${date}|${live?.poste ?? ''}|${reads}|${grids.rev}|${grids.status}`;
-  if (cache?.key === key) return cache.value;
+  // The shift on screen read from elsewhere (workbook, Worker copy, workbook reopened) is another map.
+  const cells = live ? shiftCellsNow(live) : null;
+  const key = `${date}|${live?.poste ?? ''}|${reads}|${grids.rev}`;
+  if (cache?.key === key && cache.cells === cells) return cache.value;
   let unread = false;
   let failed = false;
   const shifts: DayShift[] = dayShifts(date).map((s) => {
@@ -93,6 +95,6 @@ export function useDayBilan(date: string, live: Partition | null, enabled: boole
     shifts,
     bilan: mergeBilans(shifts.flatMap((s) => (s.bilan ? [s.bilan] : []))),
   };
-  cache = { key, value };
+  cache = { key, cells, value };
   return value;
 }
