@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import { sharedGrid, type GridSnapshot } from '../lib/sharedGrid';
 import { useSyncStatus, type SyncSnapshot, type SyncStatus } from '../lib/sync';
 import { CheckIcon, LocalIcon, OfflineIcon, RefreshIcon, UpIcon, WarnIcon } from './icons';
@@ -63,17 +63,6 @@ function gridChannel(g: GridSnapshot): Channel | null {
   }
 }
 
-function relTime(ts: number, now: number): string {
-  const sec = Math.max(0, Math.round((now - ts) / 1000));
-  if (sec < 5) return 'à l’instant';
-  if (sec < 60) return `il y a ${sec} s`;
-  const min = Math.round(sec / 60);
-  if (min < 60) return `il y a ${min} min`;
-  const h = Math.round(min / 60);
-  if (h < 24) return `il y a ${h} h`;
-  return `il y a ${Math.round(h / 24)} j`;
-}
-
 export interface SyncSummary {
   status: SyncStatus;
   pending: number;
@@ -87,21 +76,13 @@ export interface SyncSummary {
 export function useSyncSummary(): SyncSummary | null {
   const snap = useSyncStatus();
   const gridSnap = useSyncExternalStore(sharedGrid.subscribe, sharedGrid.getSnapshot);
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(id);
-  }, []);
-
   if (snap.status === 'disabled') return null;
   const channels = [dataChannel(snap), gridChannel(gridSnap)].filter((c): c is Channel => !!c);
   const status = channels.reduce<SyncStatus>((worst, c) => (RANK[c.status] > RANK[worst] ? c.status : worst), 'idle');
   const pending = channels.reduce((n, c) => n + c.pending, 0);
-  const last = snap.lastSuccessAt ? ` · ${relTime(snap.lastSuccessAt, now)}` : '';
   const text =
     status === 'idle'
-      ? `Tout est synchronisé${last}`
+      ? 'Synchronisé'
       : status === 'syncing'
         ? `Envoi en cours${pending ? ` (${pending})` : '…'}`
         : status === 'queued'
