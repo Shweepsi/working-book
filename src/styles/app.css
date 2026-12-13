@@ -4158,6 +4158,17 @@ button.sb-check:focus-visible { outline: 2px solid var(--accent); outline-offset
 .sb-shift-none { text-align: center !important; color: var(--ink-faint); font-style: italic; }
 .sb-table td.is-bad { color: var(--flag-unsched-fg); font-weight: 650; }
 .sb-check.is-static { min-height: 0; }
+/* A gap that can be closed: its ✓ beside the row, the reason asked under it, in the plates' style. */
+.sb-check-row { display: flex; align-items: center; background: var(--paper); }
+.sb-check-row .sb-check { flex: 1; min-width: 0; height: auto; min-height: var(--d-ctl-h); }
+.sb-validate { width: 28px; height: 28px; margin-right: var(--space-4); border: 1px solid var(--line-soft); background: transparent; color: var(--ink-soft); }
+.sb-validate:hover, .sb-validate[aria-expanded="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.sb-motifs { flex-wrap: wrap; margin: 0 var(--space-4) var(--space-4); padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4); }
+.sb-motifs .sb-protect-remove { margin-left: auto; }
+.sb-motif-chip { height: 30px; padding: 0 var(--space-4); white-space: nowrap; border: 1px solid var(--line-soft); border-radius: calc(var(--radius-md) - 3px); background: var(--paper-2); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.sb-motif-chip:hover { border-color: var(--accent); }
+.sb-protect-dim small { display: block; font-size: var(--fs-xs); font-weight: 500; color: var(--ink-faint); white-space: normal; }
+.sb-motif { color: var(--ink-soft); font-size: var(--fs-sm); text-align: right; }
 .sb-check-text { min-width: 0; }
 .sb-side-tag { display: inline-block; margin-right: var(--space-4); padding: 0 var(--space-3); border: 1px solid; border-radius: var(--radius-sm); font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; vertical-align: 1px; }
 .sb-side-tag.is-loading { background: var(--hl-blue); border-color: var(--flag-note-bd); color: var(--flag-note-fg); }

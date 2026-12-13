@@ -7,12 +7,13 @@ import { useEffect, useRef, useState } from 'react';
 import type { Partition } from '../lib/sharedGrid';
 import { BilanIcon, CalcIcon, MenuIcon, NextIcon, PrevIcon, PrintIcon, SettingsIcon } from './icons';
 import { SettingsPanel, type SettingsPanelProps } from './Settings';
-import { useBilan } from './SuiviBilan';
+import { EMPTY_VALIDATIONS, type ValidationState } from '../lib/validation';
+import { useToCheck } from './SuiviBilan';
 import SyncIndicator, { useSyncSummary } from './SyncIndicator';
 
 interface ToolsMenuProps {
   /** The shift's bilan, where it is offered. */
-  bilan: { part: Partition | null; onOpen: () => void } | null;
+  bilan: { part: Partition | null; validations: ValidationState; onOpen: () => void } | null;
   onCalc: () => void;
   printPreview: boolean;
   onPrintPreview: () => void;
@@ -24,7 +25,7 @@ export default function ToolsMenu({ bilan, onCalc, printPreview, onPrintPreview,
   const [view, setView] = useState<'tools' | 'settings'>('tools');
   const wrap = useRef<HTMLDivElement>(null);
   const sync = useSyncSummary();
-  const count = useBilan(bilan?.part ?? null)?.checks.length ?? 0;
+  const count = useToCheck(bilan?.part ?? null, bilan?.validations ?? EMPTY_VALIDATIONS);
   const close = () => {
     setOpen(false);
     setView('tools');

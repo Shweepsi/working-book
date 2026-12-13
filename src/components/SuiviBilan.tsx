@@ -18,6 +18,7 @@ import { useShiftLine } from '../lib/shiftLine';
 import { byDimension, dimLabel, newLineId, totalOf, useProtection, useProtectionOf, type ProtectionState } from '../lib/protection';
 import { addDaysISO } from '../lib/shiftCalendar';
 import { track } from '../lib/uiStats';
+import { EMPTY_VALIDATIONS, MOTIFS, motifLabel, splitChecks, unvalidate, validate, type Motif, type ValidationState } from '../lib/validation';
 import { AddIcon, BilanIcon, CloseIcon, MinusIcon, NextIcon } from './icons';
 import type { BilanCheck, BilanColour, BilanRejects, BilanTotals, SuiviBilan } from '../lib/suiviBilan';
 
@@ -42,6 +43,11 @@ export function useBilan(part: Partition | null, live = false): SuiviBilan | nul
   if (!data) return null;
   if (cache?.data !== data) cache = { data, bilan: computeLineBilan(data) };
   return cache.bilan;
+}
+
+/** How many rows of the shift are still to look at. */
+export function useToCheck(part: Partition | null, validations: ValidationState): number {
+  return splitChecks(useBilan(part)?.checks ?? [], validations).open.length;
 }
 
 /**
@@ -403,13 +409,22 @@ function RejectsTable({ r }: { r: BilanRejects }) {
 const SideTag = ({ side }: { side?: 'loading' | 'unloading' }) =>
   side ? <span className={`sb-side-tag is-${side}`}>{side === 'loading' ? 'Loading' : 'Unloading'}</span> : null;
 
-/** The rows to look at; with `onPick` (on screen), each one brings its cells up in Suivi. */
-function Checks({ checks, onPick }: { checks: BilanCheck[]; onPick?: (range: string) => void }) {
+const TickIcon = () => (
+  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M2.5 6.5l2.5 2.5 4.5-5.5" />
+  </svg>
+);
+
+/** The rows to look at; with `onPick` (on screen), each one brings its cells up in Suivi.
+ * With `onValidate`, a gap takes a ✓ that asks why before closing it. */
+function Checks({ checks, onPick, onValidate }: { checks: BilanCheck[]; onPick?: (range: string) => void; onValidate?: (key: string, motif: Motif) => void }) {
+  const [asking, setAsking] = useState<string | null>(null);
   if (!checks.length) return <p className="sb-none">Rien à signaler.</p>;
   return (
     <ul className="sb-checks">
       {checks.map((x, i) => (
-        <li key={i}>
+        <li key={x.key ?? i}>
+          <div className="sb-check-row">
           {onPick && x.range ? (
             <button type="button" className="sb-check" onClick={() => onPick(x.range as string)} title="Voir la ligne dans Suivi">
               <span className="sb-check-text">
@@ -428,9 +443,61 @@ function Checks({ checks, onPick }: { checks: BilanCheck[]; onPick?: (range: str
               </span>
             </span>
           )}
+          {onValidate && x.key && (
+            <button
+              type="button"
+              className="sb-protect-ok sb-validate"
+              onClick={() => setAsking((k) => (k === x.key ? null : (x.key as string)))}
+              aria-expanded={asking === x.key}
+              aria-label={`Valider : ${x.text}`}
+              title="Valider cet écart"
+            >
+              <TickIcon />
+            </button>
+          )}
+          </div>
+          {onValidate && x.key && asking === x.key && (
+            <div className="sb-protect-form sb-motifs" role="group" aria-label="Motif">
+              <span>Motif</span>
+              {MOTIFS.map((m) => (
+                <button key={m.id} type="button" className="sb-motif-chip" onClick={() => onValidate(x.key as string, m.id)}>
+                  {m.label}
+                </button>
+              ))}
+              <button type="button" className="sb-protect-remove" onClick={() => setAsking(null)} aria-label="Annuler">
+                <CloseIcon size={12} />
+              </button>
+            </div>
+          )}
         </li>
       ))}
     </ul>
+  );
+}
+
+/** The gaps closed with a reason, rows like the plates'; ✕ reopens one. */
+function Validated({ done, several, onUndo }: { done: { check: BilanCheck; motif: Motif }[]; several: boolean; onUndo: (key: string) => void }) {
+  return (
+    <Section title="Alertes validées">
+      <ul className="sb-protect">
+        {done.map(({ check, motif }) => {
+          const key = check.key as string;
+          const colour = key.slice(0, key.indexOf('|'));
+          return (
+            <li key={key} data-tip={`${colour}\n${check.text}`}>
+              <span className="sb-protect-dim">
+                {check.dim}
+                {several && <small>{colour}</small>}
+              </span>
+              <span className="sb-motif">{motifLabel(motif)}</span>
+              <button type="button" className="sb-protect-remove" onClick={() => onUndo(key)} aria-label={`Rouvrir ${check.dim}`}>
+                <CloseIcon size={12} />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Section>
   );
 }
 
@@ -580,14 +647,15 @@ const Delta = ({ t }: { t: BilanTotals }) => <span className={`sb-delta${t.delta
  * The whole and each colour as a list on the left (with `side` under it), the
  * selection's figures on the right: `lead` above them, then the four tiles and the scraps. The rows to look at come as a bar above, opening on their list.
  */
-function BilanBody({ bilan, allLabel, onPick, showChecks, lead, side }: { bilan: SuiviBilan; allLabel: string; onPick?: (range: string) => void; showChecks: boolean; lead?: ReactNode; side?: ReactNode }) {
+function BilanBody({ bilan, allLabel, onPick, showChecks, lead, side, validations, onValidations }: { bilan: SuiviBilan; allLabel: string; onPick?: (range: string) => void; showChecks: boolean; lead?: ReactNode; side?: ReactNode; validations?: ValidationState; onValidations?: (next: (prev: ValidationState) => ValidationState) => void }) {
   const [sel, setSel] = useState(ALL);
   const [open, setOpen] = useState(false);
   const colours = bilan.colours;
   const several = colours.length > 1;
   const current = several && sel !== ALL ? colours[Math.min(sel, colours.length - 1)] : undefined;
   const checks = current ? current.checks : bilan.checks;
-  const n = showChecks ? checks.length : 0;
+  const { open: toCheck, done } = splitChecks(showChecks ? checks : [], validations ?? EMPTY_VALIDATIONS);
+  const n = toCheck.length;
   return (
     <>
       {n > 0 && (
@@ -599,7 +667,7 @@ function BilanBody({ bilan, allLabel, onPick, showChecks, lead, side }: { bilan:
             </strong>
             <span className="sb-alert-go">{open ? 'Masquer' : 'Voir'}</span>
           </button>
-          {open && <Checks checks={checks} onPick={onPick} />}
+          {open && <Checks checks={toCheck} onPick={onPick} onValidate={onValidations && ((key, motif) => onValidations((p) => validate(p, key, motif)))} />}
         </div>
       )}
       <div className={`sb-layout${several || side ? '' : ' is-single'}`}>
@@ -627,6 +695,7 @@ function BilanBody({ bilan, allLabel, onPick, showChecks, lead, side }: { bilan:
               </div>
             )}
             {side}
+            {onValidations && done.length > 0 && <Validated done={done} several={several} onUndo={(key) => onValidations((p) => unvalidate(p, key))} />}
           </div>
         )}
         <div className="sb-main" role={several ? 'tabpanel' : undefined} key={current?.name ?? 'all'}>
@@ -726,9 +795,12 @@ interface BilanSheetProps {
   /** A row to look at was picked: bring its tab up (the row comes into view there). */
   /** Brings `range` up in Suivi ("Suivi!N47:AA47"). */
   onShowRow: (range: string) => void;
+  /** The gaps of this shift already closed. */
+  validations: ValidationState;
+  onValidations: (next: (prev: ValidationState) => ValidationState) => void;
 }
 
-export function BilanSheet({ part, shiftLabel, scope, onScope, onClose, onPrint, onShowRow }: BilanSheetProps) {
+export function BilanSheet({ part, shiftLabel, scope, onScope, onClose, onPrint, onShowRow, validations, onValidations }: BilanSheetProps) {
   const bilan = useBilan(part, true);
   const day = useDayBilan(part.date, part, scope === 'jour');
   const [protection, setProtection] = useProtection(part);
@@ -805,7 +877,7 @@ export function BilanSheet({ part, shiftLabel, scope, onScope, onClose, onPrint,
           </div>
         ) : (
           <div className="sb">
-            <BilanBody key="poste" bilan={bilan} allLabel="Tout le poste" onPick={pick} showChecks side={<ProtectionEditor state={protection} onChange={setProtection} />} />
+            <BilanBody key="poste" bilan={bilan} allLabel="Tout le poste" onPick={pick} showChecks side={<ProtectionEditor state={protection} onChange={setProtection} />} validations={validations} onValidations={onValidations} />
           </div>
         )}
       </div>
@@ -818,9 +890,8 @@ export function BilanSheet({ part, shiftLabel, scope, onScope, onClose, onPrint,
  * on every page: `onOpen` opens the sheet over it. The badge counts the rows
  * to look at once the shift's records are known.
  */
-export function BilanHeaderButton({ part, onOpen }: { part: Partition | null; onOpen: () => void }) {
-  const bilan = useBilan(part);
-  const n = bilan?.checks.length ?? 0;
+export function BilanHeaderButton({ part, validations, onOpen }: { part: Partition | null; validations: ValidationState; onOpen: () => void }) {
+  const n = useToCheck(part, validations);
   return (
     <button
       type="button"

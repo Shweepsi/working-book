@@ -16,6 +16,7 @@ import { load, requestPersistentStorage, save } from './lib/storage';
 import { useToast } from './lib/toast';
 import SuiviCalculs from './components/SuiviCalculs';
 import { BilanHeaderButton, BilanPrint, BilanSheet, type BilanScope } from './components/SuiviBilan';
+import { useValidations } from './lib/useValidations';
 import LineTab from './components/LineTabs';
 import ToolsMenu from './components/ToolsMenu';
 import { CalcIcon, CloseIcon, NextIcon, PrevIcon, PrintIcon } from './components/icons';
@@ -316,6 +317,8 @@ export default function App() {
 
   const dateObj = dateFromISO(date);
   const poste = posteFor(dateObj, shiftKey);
+  // The shift's closed gaps, one copy for the header's count and the bilan; followed while it is open.
+  const [validations, setValidations] = useValidations(showBilan && poste ? { date, poste } : null, bilanOpen);
   const shift = SHIFT_TYPES[shiftKey];
   const onLiveShift = date === live.date && shiftKey === live.shiftKey;
 
@@ -497,7 +500,7 @@ export default function App() {
         {toolsMenu ? (
           <div className="hdr-tools hdr-end">
             <ToolsMenu
-              bilan={showBilan ? { part: poste ? { date, poste } : null, onOpen: () => setBilanOpen(true) } : null}
+              bilan={showBilan ? { part: poste ? { date, poste } : null, validations, onOpen: () => setBilanOpen(true) } : null}
               onCalc={() => setCalcOpen(true)}
               printPreview={printPreview}
               onPrintPreview={() => setPrintPreview((v) => !v)}
@@ -514,7 +517,7 @@ export default function App() {
         ) : (
           <div className="shift-meta hdr-tools" ref={toolsRef}>
             <SyncIndicator />
-            {showBilan && <BilanHeaderButton part={poste ? { date, poste } : null} onOpen={() => setBilanOpen(true)} />}
+            {showBilan && <BilanHeaderButton part={poste ? { date, poste } : null} validations={validations} onOpen={() => setBilanOpen(true)} />}
             <button
               type="button"
               className="btn ghost icon calc-trigger"
@@ -588,6 +591,8 @@ export default function App() {
           onClose={() => setBilanOpen(false)}
           onPrint={printBilan}
           onShowRow={showInSuivi}
+          validations={validations}
+          onValidations={setValidations}
         />
       )}
 

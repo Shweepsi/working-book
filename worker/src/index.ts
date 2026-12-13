@@ -91,6 +91,8 @@ export default {
           return await handleLogbook(request, url, env, cors);
         case '/api/protection':
           return await handleProtection(request, url, env, cors);
+        case '/api/validations':
+          return await handleValidations(request, url, env, cors);
         case '/api/stats':
           return await handleStats(request, env, cors);
         case '/api/prodtest':
@@ -290,6 +292,55 @@ async function handleProtection(request: Request, url: URL, env: Env, cors: Reco
     const now = Date.now();
     await env.DB.prepare(
       `INSERT INTO protection_plates (date, poste, state_json, updated_at)
+       VALUES (?1, ?2, ?3, ?4)
+       ON CONFLICT(date, poste) DO UPDATE SET
+         state_json = excluded.state_json,
+         updated_at = excluded.updated_at`,
+    )
+      .bind(date, poste, JSON.stringify(state), now)
+      .run();
+    return json({ ok: true, updated_at: now }, cors);
+  }
+
+  return json({ error: 'method_not_allowed' }, cors, 405);
+}
+
+// Dimension gaps closed in a shift's bilan (migration 0015). Stored like the
+// protection plates: one row per (date, poste), last write wins.
+const MOTIFS = ['decoupe', 'autre-poste', 'autre'];
+function validationState(body: unknown): { items: { key: string; motif: string }[] } | null {
+  const items = (body as { items?: unknown } | null)?.items;
+  if (!Array.isArray(items) || items.length > 100) return null;
+  const out = [];
+  for (const x of items) {
+    if (!x || typeof x !== 'object') return null;
+    const { key, motif } = x as Record<string, unknown>;
+    if (typeof key !== 'string' || key.length > 300 || typeof motif !== 'string' || !MOTIFS.includes(motif)) return null;
+    out.push({ key, motif });
+  }
+  return { items: out };
+}
+
+async function handleValidations(request: Request, url: URL, env: Env, cors: Record<string, string>): Promise<Response> {
+  const date = url.searchParams.get('date');
+  const poste = url.searchParams.get('poste');
+  if (!date || !poste) return json({ error: 'missing_params' }, cors, 400);
+  if (!ISO_DATE_RE.test(date) || !POSTE_RE.test(poste)) return json({ error: 'invalid_params' }, cors, 400);
+
+  if (request.method === 'GET') {
+    const row = await env.DB.prepare('SELECT state_json, updated_at FROM bilan_validations WHERE date = ? AND poste = ?')
+      .bind(date, poste)
+      .first<{ state_json: string; updated_at: number }>();
+    if (!row) return json({ data: null, updated_at: null }, cors);
+    return json({ data: JSON.parse(row.state_json), updated_at: row.updated_at }, cors);
+  }
+
+  if (request.method === 'PUT') {
+    const state = validationState(await readJsonBody(request));
+    if (!state) return json({ error: 'expected_validation_state' }, cors, 400);
+    const now = Date.now();
+    await env.DB.prepare(
+      `INSERT INTO bilan_validations (date, poste, state_json, updated_at)
        VALUES (?1, ?2, ?3, ?4)
        ON CONFLICT(date, poste) DO UPDATE SET
          state_json = excluded.state_json,
@@ -551,6 +602,8 @@ async function handleUpdates(
     );
     domains.push('protection');
     statements.push(env.DB.prepare('SELECT updated_at FROM protection_plates WHERE date = ? AND poste = ?').bind(date, poste));
+    domains.push('validations');
+    statements.push(env.DB.prepare('SELECT updated_at FROM bilan_validations WHERE date = ? AND poste = ?').bind(date, poste));
   }
   if (dateOk && shift && SHIFT_RE.test(shift)) {
     domains.push('prodtest');
