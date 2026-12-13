@@ -3,28 +3,21 @@ import { sharedGrid, type GridSnapshot } from '../lib/sharedGrid';
 import { useSyncStatus, type SyncSnapshot, type SyncStatus } from '../lib/sync';
 import { CheckIcon, LocalIcon, OfflineIcon, RefreshIcon, UpIcon, WarnIcon } from './icons';
 
-// One chip for everything that syncs, whatever tab is showing: the app's data
+// One status for everything that syncs, whatever tab is showing: the app's data
 // (logbook, schedule, protection…) and the shift's GridCraft workbook (Suivi,
-// which Loading and Unloading read), each on its own channel. It shows the
-// state that most needs a look and the writes still waiting, all together;
-// its title says where each one stands.
+// which Loading and Unloading read), each on its own channel. It reads as the
+// state that most needs a look, with a line per channel.
 
-interface Descriptor {
-  cls: string;
-  glyph: ReactNode;
-  short: string;
-}
-
-const DESCRIPTORS: Record<SyncStatus, Descriptor> = {
-  idle:     { cls: 'is-idle',    glyph: <CheckIcon size={13} strokeWidth={2.25} />, short: 'Sync.' },
-  syncing:  { cls: 'is-syncing', glyph: <RefreshIcon size={13} />, short: 'Sync…' },
-  queued:   { cls: 'is-queued',  glyph: <UpIcon size={13} />, short: 'En file' },
-  offline:  { cls: 'is-offline', glyph: <OfflineIcon size={13} />, short: 'Hors ligne' },
-  error:    { cls: 'is-error',   glyph: <WarnIcon size={13} />, short: 'Échec' },
-  disabled: { cls: 'is-disabled', glyph: <LocalIcon size={13} />, short: 'Local' },
+const GLYPHS: Record<SyncStatus, ReactNode> = {
+  idle: <CheckIcon size={14} strokeWidth={2.25} />,
+  syncing: <RefreshIcon size={14} />,
+  queued: <UpIcon size={14} />,
+  offline: <OfflineIcon size={14} />,
+  error: <WarnIcon size={14} />,
+  disabled: <LocalIcon size={14} />,
 };
 
-// Worst first: the chip shows the state that most needs a look.
+// Worst first: the summary shows the state that most needs a look.
 const RANK: Record<SyncStatus, number> = { error: 4, offline: 3, queued: 2, syncing: 1, idle: 0, disabled: -1 };
 
 /** One channel: where it stands, what it still has to send. */
@@ -119,15 +112,21 @@ export function useSyncSummary(): SyncSummary | null {
   return { status, pending, text, details: channels.map((c) => `${c.name} : ${c.text}`) };
 }
 
-export default function SyncIndicator() {
+/** Where the sync stands, heading the settings and the header's menu. */
+export default function SyncRow() {
   const s = useSyncSummary();
   if (!s) return null;
-  const d = DESCRIPTORS[s.status];
   return (
-    <div className={`sync-chip no-print ${d.cls}`} role="status" aria-live="polite" title={[s.text, ...s.details].join('\n')}>
-      <span className="sync-glyph" aria-hidden="true">{d.glyph}</span>
-      <span className="sync-label">{d.short}</span>
-      {s.pending > 0 && <span className="sync-count mono">{s.pending}</span>}
+    <div className={`sync-row is-${s.status}`} role="status">
+      <span className="sync-glyph" aria-hidden="true">{GLYPHS[s.status]}</span>
+      <span className="sync-row-text">
+        <span>{s.text}</span>
+        {s.details.map((l) => (
+          <span key={l} className="sync-row-detail">
+            {l}
+          </span>
+        ))}
+      </span>
     </div>
   );
 }
