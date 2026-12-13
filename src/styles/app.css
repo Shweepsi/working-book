@@ -1370,7 +1370,7 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
   .sheet-head { margin-bottom: 10px; }
 }
 
-/* Date nav: ‹ › step by day, the day itself opens the calendar. */
+/* Date nav: ‹ › step by day; amber while another shift than the running one is shown. */
 .date-nav {
   display: inline-flex;
   align-items: center;
@@ -1388,27 +1388,19 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
   font-size: var(--fs-2xl);
   flex-shrink: 0;
 }
-/* The day and what it is (live, past, the night's end), the date field unseen
-   over it to take the tap. A fixed width: the arrows must not move under the
-   finger from one date to the next. */
-.date-day {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 128px;
-  line-height: 1.1;
-  white-space: nowrap;
-  border-radius: var(--radius-sm);
+.date-nav .date-input {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs-md);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  padding: var(--space-2) var(--space-3);
+  outline: 0;
+  min-height: 28px;
 }
-.date-day > span { font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums; }
-.date-day small { font-size: var(--fs-2xs); color: var(--ink-soft); }
-/* 16px: under that, iOS zooms the page when the field takes focus. */
-.date-day input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; font-size: 16px; opacity: 0; cursor: pointer; }
-.date-day:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
 .date-nav.is-away { border-color: var(--flag-sched-bd); background: color-mix(in srgb, var(--hl-yellow) 55%, var(--paper)); }
-.date-nav.is-away small { color: var(--flag-sched-fg); font-weight: 600; }
 
 /* Shift switch: ‹ › step shift by shift around Matin / Après-Midi / Nuit.
    16px between the day and the shift at every density: two pairs of arrows. */
@@ -1434,7 +1426,7 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
   align-items: center;
   justify-content: center;
   gap: var(--space-3);
-  padding: 0 var(--space-4) 0 var(--space-5);
+  padding: 0 var(--space-4);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -1449,7 +1441,7 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
 /* The hit area keeps the control's full height. */
 .shift-chip::before { content: ''; position: absolute; inset: -3px 0; }
 /* The shift's colour, a bar under its name. */
-.shift-chip::after { content: ''; position: absolute; left: var(--space-5); right: var(--space-5); bottom: 1px; height: 2px; border-radius: var(--radius-pill); background: var(--shift-c); }
+.shift-chip::after { content: ''; position: absolute; left: var(--space-4); right: var(--space-4); bottom: 1px; height: 2px; border-radius: var(--radius-pill); background: var(--shift-c); }
 .shift-chip.shift-M { --shift-c: var(--flag-sched-bd); }
 .shift-chip.shift-A { --shift-c: var(--flag-note-bd); }
 .shift-chip.shift-N { --shift-c: var(--ink-soft); }
@@ -1504,24 +1496,6 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
 .live-btn.is-away svg { color: inherit; }
 .live-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* Live dot: the shift running now, over the chip's corner so that the row
-   keeps its width from one day to the next. */
-.shift-chip .live-dot {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  width: 5px;
-  height: 5px;
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent);
-  animation: live-pulse 2.4s ease-in-out infinite;
-}
-.shift-chip.active .live-dot {
-  background: var(--paper);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--paper) 28%, transparent);
-}
-
 /* Phones: the day and « Live » on one line, the shift under them, at a width
    that leaves room for the tools' button beside. After the base rules. */
 @media (max-width: 600px) {
@@ -1529,14 +1503,9 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
   .shift-bar { display: contents; }
   .shift-switch { order: 1; gap: 0; }
   .live-btn { margin-left: auto; }
-  .shift-chip { padding: 0 5px 0 9px; gap: 4px; }
-  .shift-chip::after { left: 9px; right: 5px; }
+  .shift-chip { padding: 0 7px; gap: 4px; }
+  .shift-chip::after { left: 7px; right: 7px; }
   .shift-chip .shift-poste { padding: 1px 5px; }
-  .shift-chip .live-dot { left: 3px; }
-}
-@keyframes live-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.55; }
 }
 
 .rest-hint {
@@ -2187,21 +2156,21 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
 
 /* Shift switch chip */
 :root[data-density='compact'] .shift-chip {
-  padding: 0 4px 0 9px; font-size: var(--fs-sm); min-height: 20px;
+  padding: 0 6px; font-size: var(--fs-sm); min-height: 20px;
 }
 :root[data-density='compact'] .shift-chip .shift-poste {
   padding: 0 5px; font-size: calc(var(--fs-2xs) - 0.5px);
 }
 :root[data-density='advanced'] .shift-chip {
-  padding: 0 7px 0 12px; font-size: calc(var(--fs-md) + 0.5px); min-height: 28px;
+  padding: 0 10px; font-size: calc(var(--fs-md) + 0.5px); min-height: 28px;
 }
 
 /* Date nav */
-:root[data-density='compact'] .date-day { width: 118px; }
-:root[data-density='compact'] .date-day > span { font-size: var(--fs-sm); }
+:root[data-density='compact'] .date-nav .date-input {
+  font-size: var(--fs-sm); min-height: 22px; padding: 2px 4px;
+}
 :root[data-density='compact'] :is(.date-nav, .shift-switch) .icon { width: 24px; height: 24px; min-height: 24px; font-size: var(--fs-lg); }
-:root[data-density='advanced'] .date-day { width: 140px; }
-:root[data-density='advanced'] .date-day > span { font-size: var(--fs-base); }
+:root[data-density='advanced'] .date-nav .date-input { font-size: var(--fs-base); min-height: 30px; }
 :root[data-density='advanced'] :is(.date-nav, .shift-switch) .icon { width: 32px; height: 32px; min-height: 32px; font-size: 17px; }
 
 /* Settings gear / help-trigger size */
@@ -6012,7 +5981,7 @@ button.as-row:focus-visible {
 :root .app-header .tabs .tab { min-height: 0; padding-top: 0; padding-bottom: 0; display: inline-flex; align-items: center; }
 :root .app-header :is(.date-nav, .shift-switch) { height: var(--d-ctl-h); padding: 2px; }
 :root .app-header :is(.date-nav, .shift-switch) .icon { width: calc(var(--d-ctl-h) - 6px); height: calc(var(--d-ctl-h) - 6px); min-height: 0; }
-:root .app-header .date-day { height: 100%; }
+:root .app-header .date-nav .date-input { height: 100%; min-height: 0; padding-top: 0; padding-bottom: 0; }
 :root .app-header .shift-switch { align-items: stretch; }
 :root .app-header .shift-switch .icon { align-self: center; }
 :root .app-header .shift-chip { min-height: 0; }
@@ -6208,7 +6177,7 @@ button.as-row:focus-visible {
   :root:not(.is-print-preview) :is(
     .btn, .btn.icon, .btn.mini, .btn.gear, .evt .row-actions .btn.ghost.icon,
     .tabs, .tabs .tab, .seg, .seg button, .ln-seg,
-    .shift-chip, .shift-switch, .date-nav, .date-day, .live-btn, .now-btn, .mep-toggle, .fab-type-btn,
+    .shift-chip, .shift-switch, .date-nav, .live-btn, .now-btn, .mep-toggle, .fab-type-btn,
     .toast-undo, .hdr-back
   ) {
     border-radius: var(--radius-pill);
