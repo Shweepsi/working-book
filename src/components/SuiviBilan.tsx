@@ -695,14 +695,18 @@ function BilanBody({ bilan, allLabel, onPick, showChecks, lead, side, validation
             <span className="sb-alert-go">{open ? 'Masquer' : 'Voir'}</span>
           </button>
           {open && (
-            <Checks
-              checks={toCheck}
-              done={done}
-              several={several}
-              onPick={onPick}
-              onValidate={onValidations && ((key, comment) => onValidations((p) => validate(p, key, comment)))}
-              onUndo={onValidations && ((key) => onValidations((p) => unvalidate(p, key)))}
-            />
+            <div className="sb-unfold">
+              <div>
+                <Checks
+                  checks={toCheck}
+                  done={done}
+                  several={several}
+                  onPick={onPick}
+                  onValidate={onValidations && ((key, comment) => onValidations((p) => validate(p, key, comment)))}
+                  onUndo={onValidations && ((key) => onValidations((p) => unvalidate(p, key)))}
+                />
+              </div>
+            </div>
           )}
         </div>
       )}
