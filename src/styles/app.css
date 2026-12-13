@@ -1419,13 +1419,13 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
 .date-nav.is-away { border-color: var(--flag-sched-bd); background: color-mix(in srgb, var(--hl-yellow) 55%, var(--paper)); }
 .date-nav.is-away small { color: var(--flag-sched-fg); font-weight: 600; }
 
-/* Shift switch: ‹ › step shift by shift around Matin / Après-Midi / Nuit. The
-   padding keeps the two pairs of arrows 16px apart at every density. */
+/* Shift switch: ‹ › step shift by shift around Matin / Après-Midi / Nuit.
+   16px between the day and the shift at every density: two pairs of arrows. */
+.shift-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
 .shift-bar {
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
-  padding-left: max(0px, calc(16px - var(--d-gap)));
 }
 .shift-switch {
   display: inline-flex;

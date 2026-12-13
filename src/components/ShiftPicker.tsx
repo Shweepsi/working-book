@@ -39,7 +39,8 @@ export default function ShiftPicker<K extends ShiftKey>({ date, shiftKey, live, 
   const format = date.slice(0, 4) === live.date.slice(0, 4) ? DAY : DAY_AND_YEAR;
 
   return (
-    <>
+    // One block in the header: when the line is short, the day and its shift wrap together.
+    <div className="shift-picker">
       <div className={`date-nav${away ? ' is-away' : ''}`} role="group" aria-label="Date">
         <button type="button" className="btn ghost icon" onClick={() => onDate(addDaysISO(date, -1))} aria-label="Jour précédent" title="Jour précédent">
           <PrevIcon />
@@ -104,6 +105,6 @@ export default function ShiftPicker<K extends ShiftKey>({ date, shiftKey, live, 
           Live
         </button>
       </div>
-    </>
+    </div>
   );
 }
