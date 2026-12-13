@@ -14,9 +14,9 @@
 # so a re-uploaded asset fails the build instead of shipping.
 set -euo pipefail
 
-TAG=v0.19.1-shared.1
-ASSET=gridcraft-web-0.19.1-shared.1.zip
-SHA256=7fb882d0d29ff62526021c92dc67451fd0a160873a6113e17d241b7cffeb2f33
+TAG=v0.19.1-shared.3
+ASSET=gridcraft-web-0.19.1-shared.3.zip
+SHA256=8d58afe056b4df23b1e4e0f7bde5fa319988d42e0d8da92e5b1e7d01f0416dde
 REPO=Shweepsi/gridcraft
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
