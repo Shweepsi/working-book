@@ -362,6 +362,12 @@ function registerLiveProbe(probe: LiveProbe): () => void {
 
 type Updater<T> = T | ((prev: T) => T);
 
+// Every mounted `useSyncedState`, by cache key. Two components can hold the same
+// partition (the bilan's sheet and its printed copy), and the probe can't bring
+// one the other's write: the stamp that comes back is this device's own, which
+// it rightly ignores. So a write is handed to the others as it happens.
+const peers = new Map<string, Set<(value: unknown) => void>>();
+
 export interface SyncedStateOptions {
   // Follow the partition while the page is open: poll the cheap `/api/updates`
   // probe and re-read this one when another device has written to it. Off by
@@ -433,6 +439,22 @@ export function useSyncedState<T>(
     [cacheKey],
   );
 
+  const adoptRef = useRef((v: unknown) => {
+    valueRef.current = v as T;
+    dirtyRef.current = true;
+    setValueState(v as T);
+  });
+
+  useEffect(() => {
+    const adopt = adoptRef.current;
+    const set = peers.get(cacheKey) ?? new Set();
+    peers.set(cacheKey, set.add(adopt));
+    return () => {
+      set.delete(adopt);
+      if (!set.size) peers.delete(cacheKey);
+    };
+  }, [cacheKey]);
+
   useEffect(() => {
     setValueState(initRef.current());
     dirtyRef.current = false;
@@ -477,6 +499,7 @@ export function useSyncedState<T>(
       const r = remoteRef.current;
       if (r) enqueueMutation(r, v);
       setValueState(v);
+      for (const adopt of peers.get(cacheKey) ?? []) if (adopt !== adoptRef.current) adopt(v);
     },
     [cacheKey],
   );

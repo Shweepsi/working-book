@@ -70,8 +70,8 @@ export function useProtection(part: Partition | null): [ProtectionState, (next: 
   return [normalizeProtection(value), setValue];
 }
 
-/** Several shifts' protection plates, read (not followed): the day's bilan. Again after 30 s while shown. */
-export function useProtectionOf(parts: Partition[], enabled: boolean): Map<string, ProtectionState> {
+/** Several shifts' protection plates, read (not followed): the day's bilan. Again every 30 s while `follow`. */
+export function useProtectionOf(parts: Partition[], enabled: boolean, follow: boolean): Map<string, ProtectionState> {
   const [map, setMap] = useState<Map<string, ProtectionState>>(new Map());
   const sig = parts.map((p) => `${p.date}|${p.poste}`).join(',');
   useEffect(() => {
@@ -91,12 +91,12 @@ export function useProtectionOf(parts: Partition[], enabled: boolean): Map<strin
       if (alive) setMap(new Map(entries));
     };
     void read();
-    const t = setInterval(read, 30_000);
+    const t = follow ? setInterval(read, 30_000) : undefined;
     return () => {
       alive = false;
       clearInterval(t);
     };
     // `sig` stands for `parts`.
-  }, [sig, enabled]);
+  }, [sig, enabled, follow]);
   return map;
 }

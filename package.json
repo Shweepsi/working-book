@@ -1,7 +1,7 @@
 {
   "name": "working-book",
   "private": true,
-  "version": "0.14.2",
+  "version": "0.14.4",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -23,6 +23,7 @@
     "@types/react-dom": "^18.3.7",
     "@vite-pwa/assets-generator": "^1.0.2",
     "@vitejs/plugin-react": "^4.3.4",
+    "esbuild": "^0.21.5",
     "typescript": "^5.9.3",
     "vite": "^5.4.11",
     "vite-plugin-pwa": "^1.2.0"

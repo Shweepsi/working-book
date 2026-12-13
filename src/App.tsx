@@ -151,6 +151,8 @@ export default function App() {
   const [bilanOpen, setBilanOpen] = useState(false);
   const [bilanScope, setBilanScope] = useState<BilanScope>('poste');
   const showBilan = SHOWS_SUIVI && SYNC_ENABLED && TABS.some((t) => t.key === 'grid');
+  // The tabs where printing gives the bilan.
+  const printsBilan = tab === 'grid' || tab === 'loading' || tab === 'unloading';
   // Loading, Unloading and the bilan read the shift's Suivi: a row they point
   // at is brought up there, once the workbook has opened the shift.
   const showInSuivi = (range: string) => {
@@ -575,8 +577,8 @@ export default function App() {
         {gridSeen && <Gridcraft poste={poste} shiftMeta={shiftMeta} theme={theme} hidden={tab !== 'grid'} />}
         {(tab === 'loading' || tab === 'unloading') && <LineTab part={poste ? { date, poste } : null} side={tab} onShow={showInSuivi} />}
         {showBilan && poste && (
-          <div className={`sb-print-host${tab === 'grid' || tab === 'loading' || tab === 'unloading' ? ' is-tab' : ''}`}>
-            <BilanPrint part={{ date, poste }} shiftLabel={shiftMeta.shift.label} dateLabel={shiftMeta.dateLabel} scope={bilanScope} />
+          <div className={`sb-print-host${printsBilan ? ' is-tab' : ''}`}>
+            <BilanPrint part={{ date, poste }} shiftLabel={shiftMeta.shift.label} dateLabel={shiftMeta.dateLabel} scope={bilanScope} printable={printsBilan || bilanOpen} />
           </div>
         )}
       </main>

@@ -9,6 +9,8 @@
 // (lib/suiviBilan.ts): a N° TAG has 10 or 11 digits, m² = length × 3210 mm ×
 // lites, a scrap's dimension is its Suivi row's « length x thickness ».
 
+import { frNumber } from './format.ts';
+
 interface Base {
   id: string;
   /** The Suivi row it comes from: the order records are listed in. */
@@ -112,7 +114,7 @@ export function dimLabel(dim: number | null, ep: string): string {
   return `${dim === null ? '?' : fmtNum(dim)} x ${ep.trim() || '?'}`;
 }
 
-export const fmtNum = (v: number, digits = 3) => v.toLocaleString('fr-FR', { maximumFractionDigits: digits, useGrouping: false });
+export const fmtNum = (v: number, digits = 3) => frNumber(digits, false).format(v);
 
 /** m² of `lites` plates `dim` mm long. */
 export const area = (dim: number | null, lites: number | null) => ((dim ?? 0) * WIDTH_MM * (lites ?? 0)) / 1e6;

@@ -7,6 +7,7 @@
 // page.
 
 import { useEffect, useState } from 'react';
+import { frNumber } from '../lib/format';
 import { load, save } from '../lib/storage';
 import { CloseIcon, ResetIcon, ToIcon } from './icons';
 
@@ -39,7 +40,7 @@ function duration(min: number): string {
 }
 
 
-const fmt = (v: number, digits: number) => v.toLocaleString('fr-FR', { maximumFractionDigits: digits });
+const fmt = (v: number, digits: number) => frNumber(digits).format(v);
 
 interface FieldProps {
   label: string;

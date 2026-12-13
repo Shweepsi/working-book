@@ -27,7 +27,7 @@ interface Store {
   at: number;
   busy: boolean;
   status: ReadStatus;
-  /** Bumped by every read. */
+  /** Bumped by every read that changed something. */
   version: number;
 }
 
@@ -38,12 +38,15 @@ const emit = () => {
   version++;
   listeners.forEach((l) => l());
 };
-/** For `useSyncExternalStore`: changes whenever any shift was read again. */
+/** For `useSyncExternalStore`: changes whenever a read brought any shift something new. */
 export const subscribeReads = (l: () => void) => {
   listeners.add(l);
   return () => listeners.delete(l);
 };
 export const readsVersion = () => version;
+// « Hors ligne » or « le serveur ne répond pas » is chosen while drawing: the network changing redraws.
+globalThis.window?.addEventListener('online', emit);
+globalThis.window?.addEventListener('offline', emit);
 
 const keyOf = (p: Partition) => `${p.date}.${p.poste}`;
 const storeOf = (p: Partition): Store => {
@@ -67,12 +70,15 @@ export async function pullShift(p: Partition): Promise<void> {
   const s = storeOf(p);
   if (s.busy) return;
   s.busy = true;
+  const was = s.status;
+  let changed = false;
   try {
     for (;;) {
       const r = await fetch(`${API_BASE}/api/grid/doc?date=${p.date}&poste=${p.poste}&since=${s.seq}&peek=1`);
       if (!r.ok) throw new Error(`le serveur a répondu ${r.status}`);
       const page = (await r.json()) as Page;
       if (page.template_id === null) break;
+      changed ||= !s.cells || page.changes.length > 0;
       const cells = s.cells ?? (s.cells = new Map());
       for (const ch of page.changes) cells.set(`${ch.sheet}!${ch.cell}`, ch.c);
       s.seq = page.seq;
@@ -85,6 +91,7 @@ export async function pullShift(p: Partition): Promise<void> {
   }
   s.busy = false;
   s.at = Date.now();
+  if (!changed && s.status === was) return;
   s.version++;
   emit();
 }
@@ -119,7 +126,7 @@ export interface ShiftCells {
   live: boolean;
   /** The Worker's copy: being read, read, or not readable (offline). */
   status: ReadStatus;
-  /** Changes whenever `cells` may have changed. */
+  /** Changes whenever `cells` may have changed (a new map aside: compare that too). */
   rev: string;
 }
 
@@ -139,6 +146,8 @@ export function useShiftCells(part: Partition | null, active = false): ShiftCell
     const every = active ? POLL_MS : POLL_PASSIVE_MS;
     const tick = () => {
       if (document.visibilityState === 'hidden') return;
+      // The workbook is back on screen with this shift, which nothing says: the readers take its cells.
+      if (liveCells(p)) return emit();
       const s = stores.get(keyOf(p));
       if (!s || Date.now() - s.at >= every - 100) void pullShift(p);
     };
@@ -147,7 +156,7 @@ export function useShiftCells(part: Partition | null, active = false): ShiftCell
     return () => clearInterval(t);
   }, [date, poste, !!live, active]);
   if (!part) return null;
-  if (live) return { cells: live, live: true, status: 'ready', rev: `live|${snap.rev}|${snap.status}` };
+  if (live) return { cells: live, live: true, status: 'ready', rev: `live|${snap.rev}` };
   const s = stores.get(keyOf(part));
   return { cells: s?.cells ?? null, live: false, status: s?.status ?? 'loading', rev: `read|${s?.version ?? 0}` };
 }
