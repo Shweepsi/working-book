@@ -416,8 +416,9 @@ const TickIcon = () => (
 );
 
 /** The rows to look at; with `onPick` (on screen), each one brings its cells up in Suivi.
- * With `onValidate`, a gap takes a « Valider » that opens a form like the plates': a typed comment, ✓. */
-function Checks({ checks, onPick, onValidate }: { checks: BilanCheck[]; onPick?: (range: string) => void; onValidate?: (key: string, comment: string) => void }) {
+ * With `onValidate`, a gap takes a « Valider » that opens a form like the plates': a typed comment, ✓.
+ * The gaps already closed stay under them, faint, with their comment; ✕ reopens one. */
+function Checks({ checks, done = [], several, onPick, onValidate, onUndo }: { checks: BilanCheck[]; done?: { check: BilanCheck; comment: string }[]; several?: boolean; onPick?: (range: string) => void; onValidate?: (key: string, comment: string) => void; onUndo?: (key: string) => void }) {
   const [asking, setAsking] = useState<string | null>(null);
   const [comment, setComment] = useState('');
   const ask = (key: string | null) => {
@@ -429,7 +430,7 @@ function Checks({ checks, onPick, onValidate }: { checks: BilanCheck[]; onPick?:
     onValidate?.(key, comment);
     ask(null);
   };
-  if (!checks.length) return <p className="sb-none">Rien à signaler.</p>;
+  if (!checks.length && !done.length) return <p className="sb-none">Rien à signaler.</p>;
   return (
     <ul className="sb-checks">
       {checks.map((x, i) => (
@@ -497,32 +498,24 @@ function Checks({ checks, onPick, onValidate }: { checks: BilanCheck[]; onPick?:
           </div>
         </li>
       ))}
+      {done.map(({ check, comment }) => {
+        const key = check.key as string;
+        return (
+          <li key={key} className="sb-done">
+            <span className="sb-done-tick" aria-hidden="true">
+              <TickIcon />
+            </span>
+            <button type="button" className="sb-done-text" onClick={() => check.range && onPick?.(check.range)} title="Voir la ligne dans Suivi">
+              {several && `${key.slice(0, key.indexOf('|'))} · `}
+              {check.text} <span className="sb-done-com">· {comment}</span>
+            </button>
+            <button type="button" className="sb-protect-remove" onClick={() => onUndo?.(key)} aria-label={`Rouvrir : ${check.text}`} title="Rouvrir">
+              <CloseIcon size={12} />
+            </button>
+          </li>
+        );
+      })}
     </ul>
-  );
-}
-
-/** The gaps closed with a comment, rows like the plates'; ✕ reopens one. */
-function Validated({ done, several, onUndo }: { done: { check: BilanCheck; comment: string }[]; several: boolean; onUndo: (key: string) => void }) {
-  return (
-    <Section title="Alertes validées">
-      <ul className="sb-protect">
-        {done.map(({ check, comment }) => {
-          const key = check.key as string;
-          const colour = key.slice(0, key.indexOf('|'));
-          return (
-            <li key={key} data-tip={`${colour}\n${check.text}\n${comment}`}>
-              <span className="sb-protect-dim">
-                {check.dim}
-                <small>{several ? `${colour} · ${comment}` : comment}</small>
-              </span>
-              <button type="button" className="sb-protect-remove" onClick={() => onUndo(key)} aria-label={`Rouvrir ${check.dim}`}>
-                <CloseIcon size={12} />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </Section>
   );
 }
 
@@ -683,16 +676,34 @@ function BilanBody({ bilan, allLabel, onPick, showChecks, lead, side, validation
   const n = toCheck.length;
   return (
     <>
-      {n > 0 && (
+      {(n > 0 || done.length > 0) && (
         <div className="sb-alert">
-          <button type="button" className="sb-alert-bar" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-            <span className="sb-count">{n}</span>
-            <strong>
-              {n} ligne{n > 1 ? 's' : ''} à vérifier
-            </strong>
+          <button type="button" className={`sb-alert-bar${n ? '' : ' is-quiet'}`} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+            {n > 0 ? (
+              <>
+                <span className="sb-count">{n}</span>
+                <strong>
+                  {n} ligne{n > 1 ? 's' : ''} à vérifier
+                </strong>
+                {done.length > 0 && <span className="sb-alert-also">· {done.length} validé{done.length > 1 ? 's' : ''}</span>}
+              </>
+            ) : (
+              <span>
+                {done.length} écart{done.length > 1 ? 's' : ''} validé{done.length > 1 ? 's' : ''}
+              </span>
+            )}
             <span className="sb-alert-go">{open ? 'Masquer' : 'Voir'}</span>
           </button>
-          {open && <Checks checks={toCheck} onPick={onPick} onValidate={onValidations && ((key, comment) => onValidations((p) => validate(p, key, comment)))} />}
+          {open && (
+            <Checks
+              checks={toCheck}
+              done={done}
+              several={several}
+              onPick={onPick}
+              onValidate={onValidations && ((key, comment) => onValidations((p) => validate(p, key, comment)))}
+              onUndo={onValidations && ((key) => onValidations((p) => unvalidate(p, key)))}
+            />
+          )}
         </div>
       )}
       <div className={`sb-layout${several || side ? '' : ' is-single'}`}>
@@ -720,7 +731,6 @@ function BilanBody({ bilan, allLabel, onPick, showChecks, lead, side, validation
               </div>
             )}
             {side}
-            {onValidations && done.length > 0 && <Validated done={done} several={several} onUndo={(key) => onValidations((p) => unvalidate(p, key))} />}
           </div>
         )}
         <div className="sb-main" role={several ? 'tabpanel' : undefined} key={current?.name ?? 'all'}>
