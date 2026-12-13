@@ -5,7 +5,6 @@ import ProductionTest from './components/ProductionTest';
 import Schedules from './components/Schedules';
 import Settings from './components/Settings';
 import Suivi from './components/Suivi';
-import SyncIndicator from './components/SyncIndicator';
 import { SYNC_ENABLED } from './lib/api';
 import { IS_DEV_BUILD, SHOWS_ADVANCED, SHOWS_SUIVI } from './lib/channel';
 import { withViewTransition } from './lib/viewTransition';
@@ -516,7 +515,6 @@ export default function App() {
           </div>
         ) : (
           <div className="shift-meta hdr-tools" ref={toolsRef}>
-            <SyncIndicator />
             {showBilan && <BilanHeaderButton part={poste ? { date, poste } : null} validations={validations} onOpen={() => setBilanOpen(true)} />}
             <button
               type="button"

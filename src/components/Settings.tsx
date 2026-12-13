@@ -4,6 +4,7 @@ import { fmtStamp } from '../lib/format';
 import { applyUpdate, checkForUpdate, useUpdateWaiting } from '../lib/pwa';
 import { useToast } from '../lib/toast';
 import { ADVANCED, IS_DEV_BUILD, SHOWS_ADVANCED, setAdvanced } from '../lib/channel';
+import SyncRow, { useSyncSummary } from './SyncIndicator';
 import { SettingsIcon, ThemeAutoIcon, ThemeDarkIcon, ThemeLightIcon } from './icons';
 
 // The build stamp, formatted once: it is a compile-time constant, and the
@@ -178,6 +179,10 @@ export function SettingsPanel({ theme, onThemeChange, density, onDensityChange, 
 
 export default function Settings({ open, onOpenChange, ...panel }: SettingsProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
+  // The sync has no place of its own in the header: a dot on the gear while it
+  // has something to say, the whole of it at the top of the popover.
+  const sync = useSyncSummary();
+  const alert = sync && sync.status !== 'idle' ? sync : null;
 
   useEffect(() => {
     if (!open) return;
@@ -202,13 +207,15 @@ export default function Settings({ open, onOpenChange, ...panel }: SettingsProps
         className="btn gear"
         onClick={() => onOpenChange(!open)}
         aria-expanded={open}
-        aria-label="Paramètres"
-        title="Paramètres"
+        aria-label={alert ? `Paramètres, ${alert.text}` : 'Paramètres'}
+        title={sync ? `Paramètres\n${sync.text}` : 'Paramètres'}
       >
         <SettingsIcon />
+        {alert && <span className={`hdr-dot is-${alert.status}`} aria-hidden="true" />}
       </button>
       {open && (
         <div className="popover" role="dialog" aria-label="Paramètres">
+          <SyncRow />
           <SettingsPanel {...panel} onClose={() => onOpenChange(false)} />
         </div>
       )}

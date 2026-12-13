@@ -9,7 +9,7 @@ import { BilanIcon, CalcIcon, MenuIcon, NextIcon, PrevIcon, PrintIcon, SettingsI
 import { SettingsPanel, type SettingsPanelProps } from './Settings';
 import { EMPTY_VALIDATIONS, type ValidationState } from '../lib/validation';
 import { useToCheck } from './SuiviBilan';
-import SyncIndicator, { useSyncSummary } from './SyncIndicator';
+import SyncRow, { useSyncSummary } from './SyncIndicator';
 
 interface ToolsMenuProps {
   /** The shift's bilan, where it is offered. */
@@ -76,19 +76,7 @@ export default function ToolsMenu({ bilan, onCalc, printPreview, onPrintPreview,
         <div className="popover hdr-menu" role="menu" aria-label="Outils">
           {view === 'tools' ? (
             <div className="hdr-list">
-              <div className="hdr-menu-sync">
-                <SyncIndicator />
-                {sync && (
-                  <span className="hdr-menu-sync-text">
-                    <span>{sync.text}</span>
-                    {sync.details.map((l) => (
-                      <span key={l} className="hdr-menu-sync-detail">
-                        {l}
-                      </span>
-                    ))}
-                  </span>
-                )}
-              </div>
+              <SyncRow />
               {bilan && (
                 <button type="button" role="menuitem" className="hdr-item" onClick={run(bilan.onOpen)}>
                   <BilanIcon />
