@@ -4173,7 +4173,10 @@ button.sb-check:focus-visible { outline: 2px solid var(--accent); outline-offset
 .sb-check-row:has(.sb-validate, .sb-motifs) { min-height: 40px; }
 .sb-motifs { box-sizing: border-box; height: 30px; overflow: hidden; animation: sb-unfold 240ms cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes sb-unfold { from { height: 0; margin-top: 0; margin-bottom: 0; opacity: 0; transform: translateX(10px); } }
-@media (prefers-reduced-motion: reduce) { .sb-motifs { animation: none; } }
+.sb-motifs.is-leaving { pointer-events: none; animation: sb-fold 200ms ease forwards; }
+@keyframes sb-fold { to { height: 0; margin-top: 0; margin-bottom: 0; opacity: 0; transform: translateX(10px); } }
+/* Near instant rather than none: a closing form is removed when its animation ends. */
+@media (prefers-reduced-motion: reduce) { .sb-motifs, .sb-motifs.is-leaving { animation-duration: 1ms; } }
 /* « À vérifier » unfolds and folds back, moving the figures rather than jumping.
    Folded, it is hidden once the motion ends, so Tab can't reach into it. */
 .sb-unfold { display: grid; grid-template-rows: 0fr; margin-top: calc(-1 * var(--space-4)); opacity: 0; visibility: hidden; transition: grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1), margin-top 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease, visibility 0s 280ms; }

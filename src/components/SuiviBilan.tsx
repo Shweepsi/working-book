@@ -418,17 +418,24 @@ const TickIcon = () => (
 /** The rows to look at; with `onPick` (on screen), each one brings its cells up in Suivi.
  * With `onValidate`, a gap takes a « Valider » that opens a form like the plates': a typed comment, ✓.
  * The gaps already closed stay under them, faint, with their comment; ✕ reopens one. */
-function Checks({ checks, done = [], several, onPick, onValidate, onUndo }: { checks: BilanCheck[]; done?: { check: BilanCheck; comment: string }[]; several?: boolean; onPick?: (range: string) => void; onValidate?: (key: string, comment: string) => void; onUndo?: (key: string) => void }) {
+function Checks({ checks, done = [], showColour, onPick, onValidate, onUndo }: { checks: BilanCheck[]; done?: { check: BilanCheck; comment: string }[]; showColour?: boolean; onPick?: (range: string) => void; onValidate?: (key: string, comment: string) => void; onUndo?: (key: string) => void }) {
   const [asking, setAsking] = useState<string | null>(null);
+  // The form being closed stays in its row while it folds away.
+  const [leaving, setLeaving] = useState<string | null>(null);
   const [comment, setComment] = useState('');
-  const ask = (key: string | null) => {
+  const ask = (key: string) => {
+    setLeaving(asking);
     setAsking(key);
     setComment('');
   };
+  const cancel = () => {
+    setLeaving(asking);
+    setAsking(null);
+  };
   const confirm = (key: string) => {
-    if (!comment.trim()) return;
+    if (asking !== key || !comment.trim()) return;
     onValidate?.(key, comment);
-    ask(null);
+    setAsking(null);
   };
   if (!checks.length && !done.length) return <p className="sb-none">Rien à signaler.</p>;
   return (
@@ -456,21 +463,25 @@ function Checks({ checks, done = [], several, onPick, onValidate, onUndo }: { ch
               </span>
             </span>
           )}
-          {onValidate && x.key && asking !== x.key && (
+          {onValidate && x.key && asking !== x.key && leaving !== x.key && (
             <button type="button" className="sb-protect-add sb-validate" onClick={() => ask(x.key as string)} aria-label={`Valider : ${x.text}`}>
               Valider
             </button>
           )}
-          {onValidate && x.key && asking === x.key && (
+          {onValidate && x.key && (asking === x.key || leaving === x.key) && (
             <div
-              className="sb-protect-form sb-motifs"
+              className={`sb-protect-form sb-motifs${asking === x.key ? '' : ' is-leaving'}`}
               role="group"
               aria-label="Commentaire"
+              onAnimationEnd={(e) => {
+                if (leaving === x.key && e.target === e.currentTarget) setLeaving(null);
+              }}
               onKeyDown={(e) => {
+                if (asking !== x.key) return;
                 if (e.key === 'Enter' && e.target instanceof HTMLInputElement) confirm(x.key as string);
                 else if (e.key === 'Escape') {
                   e.stopPropagation();
-                  ask(null);
+                  cancel();
                 }
               }}
             >
@@ -484,7 +495,7 @@ function Checks({ checks, done = [], several, onPick, onValidate, onUndo }: { ch
               >
                 <TickIcon />
               </button>
-              <button type="button" className="sb-protect-remove" onClick={() => ask(null)} aria-label="Annuler">
+              <button type="button" className="sb-protect-remove" onClick={cancel} aria-label="Annuler">
                 <CloseIcon size={12} />
               </button>
             </div>
@@ -506,7 +517,7 @@ function Checks({ checks, done = [], several, onPick, onValidate, onUndo }: { ch
               <TickIcon />
             </span>
             <button type="button" className="sb-done-text" onClick={() => check.range && onPick?.(check.range)} title="Voir la ligne dans Suivi">
-              {several && `${key.slice(0, key.indexOf('|'))} · `}
+              {showColour && `${key.slice(0, key.indexOf('|'))} · `}
               {check.text} <span className="sb-done-com">· {comment}</span>
             </button>
             <button type="button" className="sb-protect-remove" onClick={() => onUndo?.(key)} aria-label={`Rouvrir : ${check.text}`} title="Rouvrir">
@@ -700,7 +711,7 @@ function BilanBody({ bilan, allLabel, onPick, showChecks, lead, side, validation
               <Checks
                 checks={toCheck}
                 done={done}
-                several={several}
+                showColour={several && !current}
                 onPick={onPick}
                 onValidate={onValidations && ((key, comment) => onValidations((p) => validate(p, key, comment)))}
                 onUndo={onValidations && ((key) => onValidations((p) => unvalidate(p, key)))}
