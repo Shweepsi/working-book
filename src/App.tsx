@@ -4,6 +4,7 @@ import Logbook from './components/Logbook';
 import ProductionTest from './components/ProductionTest';
 import Schedules from './components/Schedules';
 import Settings from './components/Settings';
+import ShiftPicker from './components/ShiftPicker';
 import Suivi from './components/Suivi';
 import { SYNC_ENABLED } from './lib/api';
 import { IS_DEV_BUILD, SHOWS_ADVANCED, SHOWS_SUIVI } from './lib/channel';
@@ -439,63 +440,16 @@ export default function App() {
         )}
 
         {SHIFT_HEADER && (
-          <>
-            <div className="date-nav" role="group" aria-label="Date">
-              <button
-                type="button"
-                className="btn ghost icon"
-                onClick={() => stepShift(-1)}
-                aria-label="Poste précédent"
-                title="Poste précédent"
-              >
-                <PrevIcon />
-              </button>
-              <input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="date-input"
-              />
-              <button
-                type="button"
-                className="btn ghost icon"
-                onClick={() => stepShift(+1)}
-                aria-label="Poste suivant"
-                title="Poste suivant"
-              >
-                <NextIcon />
-              </button>
-              <button
-                type="button"
-                className="btn ghost mini live-btn"
-                onClick={jumpLive}
-                disabled={onLiveShift}
-                title={onLiveShift ? 'Déjà sur le shift en cours' : 'Aller au shift en cours'}
-              >
-                Live
-              </button>
-            </div>
-
-            <div className="shift-switch" role="group" aria-label="Shift">
-              {SHIFT_TABS.map((s) => {
-                const p = posteFor(dateObj, s.key);
-                const isLive = date === live.date && live.shiftKey === s.key;
-                return (
-                  <button
-                    key={s.key}
-                    type="button"
-                    className={`shift-chip ${shiftKey === s.key ? 'active' : ''} ${isLive ? 'is-live' : ''} shift-${s.key}`}
-                    onClick={() => setShiftKey(s.key)}
-                    title={isLive ? `${s.label} · Poste ${p} · en cours` : `${s.label} · Poste ${p}`}
-                  >
-                    {isLive && <span className="live-dot" aria-hidden="true" />}
-                    <span className="shift-name">{s.label}</span>
-                    <span className="shift-poste">{p}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </>
+          <ShiftPicker
+            date={date}
+            shiftKey={shiftKey}
+            live={live}
+            shifts={SHIFT_TABS.map((t) => ({ ...t, poste: posteFor(dateObj, t.key) }))}
+            onDate={setDate}
+            onShift={setShiftKey}
+            onStep={stepShift}
+            onLive={jumpLive}
+          />
         )}
 
         {toolsMenu ? (
