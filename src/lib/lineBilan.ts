@@ -15,6 +15,7 @@
 // side most likely wrong (dimGapCheck).
 
 import { area, dimLabel, fmtNum, loadingFilled, loadingIssues, scrapFilled, scrapIssues, unloadingFilled, unloadingIssues, type LineData } from './line.ts';
+import { closable } from './validation.ts';
 import {
   closeRejects,
   closeTotals,
@@ -198,7 +199,7 @@ export function computeLineBilan(d: LineData): SuiviBilan {
     if (!c.none && c.inDl && c.packs && !c.partial)
       for (const g of c.gaps.values()) {
         const x = dimGapCheck(g);
-        if (x) c.checks.push(x);
+        if (x) c.checks.push({ at: x.at, check: { ...x.check, gap: closable(c.name, g.dim, x.check.text) } });
       }
     const checks = c.checks.sort((a, b) => a.at - b.at).map((x) => x.check);
     if (c.none) checks.unshift({ text: 'Ces lignes ne sont sous aucune couleur.' });

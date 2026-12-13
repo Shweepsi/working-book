@@ -8,7 +8,7 @@ import { save } from './storage';
 // Partitions marked `live` also follow the Worker while the page is open — see
 // the live-updates section further down.
 
-export type SyncDomain = 'logbook' | 'prodtest' | 'suivi' | 'policy' | 'schedules' | 'speeds' | 'archives' | 'protection';
+export type SyncDomain = 'logbook' | 'prodtest' | 'suivi' | 'policy' | 'schedules' | 'speeds' | 'archives' | 'protection' | 'validations';
 
 export interface SyncRemote {
   domain: SyncDomain;
@@ -400,6 +400,8 @@ export function useSyncedState<T>(
   // response that lands late can tell it is answering a question nobody asked
   // any more.
   const genRef = useRef(0);
+  // The generation a read is in flight for, if any.
+  const pullingRef = useRef<number | null>(null);
   const { live = false } = options;
 
   // Read the partition and adopt it. `guardDirty` is for the mount fetch only:
@@ -411,6 +413,7 @@ export function useSyncedState<T>(
       const r = remoteRef.current;
       if (!r || !isRemoteAllowed()) return;
       const gen = genRef.current;
+      pullingRef.current = gen;
       apiGet<T>(buildPath(r))
         .then((envelope) => {
           if (gen !== genRef.current || !envelope) return;
@@ -422,6 +425,9 @@ export function useSyncedState<T>(
         .catch(() => {
           // Offline or 5xx — the local cache stays authoritative, and the next
           // probe will pick the partition up again.
+        })
+        .finally(() => {
+          if (pullingRef.current === gen) pullingRef.current = null;
         });
     },
     [cacheKey],
@@ -441,6 +447,8 @@ export function useSyncedState<T>(
     if (!live) return;
     const r = remoteRef.current;
     if (!r || !isRemoteAllowed()) return;
+    // Switched on after the mount read: what we hold may be old, so read now, not at the next round.
+    if (pullingRef.current !== genRef.current && !hasPendingMutation(r)) pull(false);
     return registerLiveProbe({
       remote: r,
       onProbe: (updatedAt) => {
