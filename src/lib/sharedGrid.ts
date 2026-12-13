@@ -18,6 +18,7 @@
 
 import { API_BASE, SYNC_ENABLED } from './api';
 import { shiftContext } from './shiftContext';
+import { packStyles, unpackStyles } from './snapshotStyles';
 
 export interface Partition {
   date: string;
@@ -197,6 +198,8 @@ interface Snapshot {
   templateId: number;
   seq: number;
   cells: CellChange[];
+  /** Stored snapshots only: the styles their cells point at (lib/snapshotStyles.ts). */
+  styles?: unknown[];
   /** When it was taken (ms): a neighbour is fetched again once it is old. */
   at?: number;
 }
@@ -227,7 +230,7 @@ function evictOldestSnapshot(): boolean {
 function loadSnapshot(p: Partition): Snapshot | null {
   try {
     const s = JSON.parse(localStorage.getItem(SNAPSHOT_PREFIX + partKey(p)) ?? 'null') as Snapshot | null;
-    if (s && s.part === partKey(p)) return s;
+    if (s && s.part === partKey(p)) return { ...s, cells: unpackStyles(s.cells, s.styles) };
     const old = JSON.parse(localStorage.getItem(SNAPSHOT_KEY) ?? 'null') as Snapshot | null;
     return old && old.part === partKey(p) ? old : null;
   } catch {
@@ -236,7 +239,7 @@ function loadSnapshot(p: Partition): Snapshot | null {
 }
 
 function saveSnapshot(s: Snapshot): void {
-  const entry = { ...s, at: s.at ?? Date.now() };
+  const entry: Snapshot = { ...s, ...packStyles(s.cells), at: s.at ?? Date.now() };
   const write = (): boolean => {
     try {
       localStorage.setItem(SNAPSHOT_PREFIX + s.part, JSON.stringify(entry));
@@ -411,16 +414,18 @@ class SharedGrid {
     this.listeners.forEach((l) => l());
   }
 
-  /** The frame is on screen or not. Off screen, polling pauses (edits still
-   * go out); back on screen, it resumes at once and the frame takes focus. */
   /** Whether the workbook is on screen: hidden behind another tab it stops reading the Worker. */
   get isVisible(): boolean {
     return this.visible;
   }
 
+  /** The frame is on screen or not. Off screen, polling pauses (edits still
+   * go out); back on screen, it resumes at once and the frame takes focus. */
   setVisible(visible: boolean): void {
     if (visible === this.visible) return;
     this.visible = visible;
+    // `isVisible` decides where the shift's cells are read from (lib/shiftCells.ts).
+    this.set({});
     if (!visible) {
       clearTimeout(this.pollTimer);
       return;
