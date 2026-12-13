@@ -441,9 +441,11 @@ function Checks({ checks, onPick, onValidate }: { checks: BilanCheck[]; onPick?:
                 <SideTag side={x.side} />
                 {x.text}
               </span>
-              <span className="sb-go" aria-hidden="true">
-                <NextIcon size={14} />
-              </span>
+              {!(onValidate && x.key) && (
+                <span className="sb-go" aria-hidden="true">
+                  <NextIcon size={14} />
+                </span>
+              )}
             </button>
           ) : (
             <span className="sb-check is-static">
@@ -485,6 +487,12 @@ function Checks({ checks, onPick, onValidate }: { checks: BilanCheck[]; onPick?:
                 <CloseIcon size={12} />
               </button>
             </div>
+          )}
+          {/* On a gap the chevron goes last, after « Valider »; the sentence beside it is the named button. */}
+          {onValidate && x.key && onPick && x.range && (
+            <button type="button" className="sb-go sb-go-last" onClick={() => onPick(x.range as string)} tabIndex={-1} aria-hidden="true">
+              <NextIcon size={14} />
+            </button>
           )}
           </div>
         </li>

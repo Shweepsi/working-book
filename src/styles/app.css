@@ -4161,9 +4161,14 @@ button.sb-check:focus-visible { outline: 2px solid var(--accent); outline-offset
 /* A gap that can be closed: « Valider » like « + Ajouter une dimension », then the same
    compact form (a comment field, ✓, ✕), in the row or under it on a phone. */
 .sb-check-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; background: var(--paper); }
-.sb-check-row .sb-check { flex: 1 1 240px; min-width: 0; height: auto; min-height: var(--d-ctl-h); }
-.sb-validate { flex: none; margin: var(--space-2) var(--space-4) var(--space-2) 0; }
-.sb-motifs { flex: 0 1 320px; margin: var(--space-2) var(--space-4) var(--space-2) 0; }
+/* One row under the pointer, whatever it holds. */
+.sb-check-row:has(button.sb-check:hover, .sb-go-last:hover) { background: var(--paper-2); }
+.sb-check-row button.sb-check, .sb-check-row button.sb-check:hover { background: transparent; }
+.sb-check-row:has(button.sb-check:hover, .sb-go-last:hover) .sb-go { color: var(--accent); }
+.sb-go-last { align-self: stretch; padding: 0 var(--space-6) 0 var(--space-2); border: 0; background: transparent; cursor: pointer; }
+.sb-check-row .sb-check { flex: 1 1 160px; min-width: 0; height: auto; min-height: var(--d-ctl-h); }
+.sb-validate { flex: none; margin: var(--space-2) 0; }
+.sb-motifs { flex: 1 1 220px; max-width: 320px; margin: var(--space-2) 0 var(--space-2) var(--space-4); }
 .sb-protect-dim small { display: block; font-size: var(--fs-xs); font-weight: 500; color: var(--ink-faint); white-space: normal; overflow-wrap: anywhere; }
 .sb-check-text { min-width: 0; }
 .sb-side-tag { display: inline-block; margin-right: var(--space-4); padding: 0 var(--space-3); border: 1px solid; border-radius: var(--radius-sm); font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; vertical-align: 1px; }
