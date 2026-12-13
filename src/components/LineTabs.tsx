@@ -25,13 +25,14 @@ import {
   type Scrap,
   type UnloadingRow,
 } from '../lib/line';
+import { frNumber } from '../lib/format';
 import type { Partition } from '../lib/sharedGrid';
 import { useShiftLine } from '../lib/shiftLine';
 
 type Side = 'loading' | 'unloading';
 
-const m2 = (v: number) => v.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
-const pct = (part: number, whole: number) => (whole > 0 ? `${((part / whole) * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %` : '—');
+const m2 = (v: number) => frNumber(1).format(v);
+const pct = (part: number, whole: number) => (whole > 0 ? `${m2((part / whole) * 100)} %` : '—');
 const plural = (n: number, one: string, many = `${one}s`) => `${fmtNum(n)} ${n > 1 ? many : one}`;
 const sum = (xs: (number | null)[]) => xs.reduce<number>((n, x) => n + (x ?? 0), 0);
 const numText = (v: number | null) => (v === null ? '' : fmtNum(v));
