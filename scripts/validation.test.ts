@@ -24,26 +24,27 @@ test('only a dimension gap can be validated', () => {
 
 test('a validated gap leaves the list with its reason, and comes back when undone', () => {
   const d = shift(49, 35);
-  const v = validate(EMPTY_VALIDATIONS, gapOf(d)!.key!, 'decoupe');
+  const v = validate(EMPTY_VALIDATIONS, gapOf(d)!.key!, 'découpe 4500');
   const split = splitChecks(computeLineBilan(d).checks, v);
   assert.deepEqual(split.open.map((c) => c.text), ['N° TAG manquant.']);
-  assert.deepEqual(split.done.map((x) => [x.check.dim, x.motif]), [['6000 x 6', 'decoupe']]);
+  assert.deepEqual(split.done.map((x) => [x.check.dim, x.comment]), [['6000 x 6', 'découpe 4500']]);
   assert.equal(open(d, unvalidate(v, gapOf(d)!.key!)).length, 2);
 });
 
 test('new figures bring the gap back', () => {
-  const v = validate(EMPTY_VALIDATIONS, gapOf(shift(49, 35))!.key!, 'decoupe');
+  const v = validate(EMPTY_VALIDATIONS, gapOf(shift(49, 35))!.key!, 'découpe 4500');
   assert.ok(open(shift(52, 35), v).includes('6000 x 6 : 52 consommées pour 35 sorties.'));
 });
 
-test('validating again replaces the reason', () => {
-  const v = validate(validate(EMPTY_VALIDATIONS, 'k', 'decoupe'), 'k', 'autre');
-  assert.deepEqual(v.items, [{ key: 'k', motif: 'autre' }]);
+test('validating again replaces the comment, trimmed; an empty one closes nothing', () => {
+  const v = validate(validate(EMPTY_VALIDATIONS, 'k', 'découpe'), 'k', '  casse au transfert ');
+  assert.deepEqual(v.items, [{ key: 'k', comment: 'casse au transfert' }]);
+  assert.deepEqual(validate(EMPTY_VALIDATIONS, 'k', '   '), EMPTY_VALIDATIONS);
 });
 
 test('whatever is stored reads in shape', () => {
   assert.deepEqual(normalizeValidations(null), EMPTY_VALIDATIONS);
-  assert.deepEqual(normalizeValidations({ items: [{ key: 'k', motif: 'autre-poste' }, { key: 'x', motif: 'nimporte' }, { motif: 'autre' }, 3] }), {
-    items: [{ key: 'k', motif: 'autre-poste' }],
+  assert.deepEqual(normalizeValidations({ items: [{ key: 'k', comment: 'poste B' }, { key: 'x', comment: '' }, { key: 'y', motif: 'autre' }, { comment: 'z' }, 3] }), {
+    items: [{ key: 'k', comment: 'poste B' }],
   });
 });

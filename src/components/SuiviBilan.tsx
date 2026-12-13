@@ -18,7 +18,7 @@ import { useShiftLine } from '../lib/shiftLine';
 import { byDimension, dimLabel, newLineId, totalOf, useProtection, useProtectionOf, type ProtectionState } from '../lib/protection';
 import { addDaysISO } from '../lib/shiftCalendar';
 import { track } from '../lib/uiStats';
-import { EMPTY_VALIDATIONS, MOTIFS, motifLabel, splitChecks, unvalidate, validate, type Motif, type ValidationState } from '../lib/validation';
+import { EMPTY_VALIDATIONS, MAX_COMMENT, splitChecks, unvalidate, validate, type ValidationState } from '../lib/validation';
 import { AddIcon, BilanIcon, CloseIcon, MinusIcon, NextIcon } from './icons';
 import type { BilanCheck, BilanColour, BilanRejects, BilanTotals, SuiviBilan } from '../lib/suiviBilan';
 
@@ -416,13 +416,18 @@ const TickIcon = () => (
 );
 
 /** The rows to look at; with `onPick` (on screen), each one brings its cells up in Suivi.
- * With `onValidate`, a gap takes a « Valider » that opens a form like the plates': the reason, ✓. */
-function Checks({ checks, onPick, onValidate }: { checks: BilanCheck[]; onPick?: (range: string) => void; onValidate?: (key: string, motif: Motif) => void }) {
+ * With `onValidate`, a gap takes a « Valider » that opens a form like the plates': a typed comment, ✓. */
+function Checks({ checks, onPick, onValidate }: { checks: BilanCheck[]; onPick?: (range: string) => void; onValidate?: (key: string, comment: string) => void }) {
   const [asking, setAsking] = useState<string | null>(null);
-  const [motif, setMotif] = useState<Motif | null>(null);
+  const [comment, setComment] = useState('');
   const ask = (key: string | null) => {
     setAsking(key);
-    setMotif(null);
+    setComment('');
+  };
+  const confirm = (key: string) => {
+    if (!comment.trim()) return;
+    onValidate?.(key, comment);
+    ask(null);
   };
   if (!checks.length) return <p className="sb-none">Rien à signaler.</p>;
   return (
@@ -457,27 +462,21 @@ function Checks({ checks, onPick, onValidate }: { checks: BilanCheck[]; onPick?:
             <div
               className="sb-protect-form sb-motifs"
               role="group"
-              aria-label="Motif"
+              aria-label="Commentaire"
               onKeyDown={(e) => {
-                if (e.key !== 'Escape') return;
-                e.stopPropagation();
-                ask(null);
+                if (e.key === 'Enter' && e.target instanceof HTMLInputElement) confirm(x.key as string);
+                else if (e.key === 'Escape') {
+                  e.stopPropagation();
+                  ask(null);
+                }
               }}
             >
-              {MOTIFS.map((m) => (
-                <button key={m.id} type="button" className="sb-motif-field" aria-pressed={motif === m.id} onClick={() => setMotif(m.id)} autoFocus={m === MOTIFS[0]}>
-                  {m.label}
-                </button>
-              ))}
+              <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Commentaire" aria-label="Commentaire" maxLength={MAX_COMMENT} autoFocus />
               <button
                 type="button"
                 className="sb-protect-ok"
-                disabled={!motif}
-                onClick={() => {
-                  if (!motif) return;
-                  onValidate(x.key as string, motif);
-                  ask(null);
-                }}
+                disabled={!comment.trim()}
+                onClick={() => confirm(x.key as string)}
                 aria-label="Valider l’écart"
               >
                 <TickIcon />
@@ -494,21 +493,20 @@ function Checks({ checks, onPick, onValidate }: { checks: BilanCheck[]; onPick?:
   );
 }
 
-/** The gaps closed with a reason, rows like the plates'; ✕ reopens one. */
-function Validated({ done, several, onUndo }: { done: { check: BilanCheck; motif: Motif }[]; several: boolean; onUndo: (key: string) => void }) {
+/** The gaps closed with a comment, rows like the plates'; ✕ reopens one. */
+function Validated({ done, several, onUndo }: { done: { check: BilanCheck; comment: string }[]; several: boolean; onUndo: (key: string) => void }) {
   return (
     <Section title="Alertes validées">
       <ul className="sb-protect">
-        {done.map(({ check, motif }) => {
+        {done.map(({ check, comment }) => {
           const key = check.key as string;
           const colour = key.slice(0, key.indexOf('|'));
           return (
-            <li key={key} data-tip={`${colour}\n${check.text}`}>
+            <li key={key} data-tip={`${colour}\n${check.text}\n${comment}`}>
               <span className="sb-protect-dim">
                 {check.dim}
-                {several && <small>{colour}</small>}
+                <small>{several ? `${colour} · ${comment}` : comment}</small>
               </span>
-              <span className="sb-motif">{motifLabel(motif)}</span>
               <button type="button" className="sb-protect-remove" onClick={() => onUndo(key)} aria-label={`Rouvrir ${check.dim}`}>
                 <CloseIcon size={12} />
               </button>
@@ -686,7 +684,7 @@ function BilanBody({ bilan, allLabel, onPick, showChecks, lead, side, validation
             </strong>
             <span className="sb-alert-go">{open ? 'Masquer' : 'Voir'}</span>
           </button>
-          {open && <Checks checks={toCheck} onPick={onPick} onValidate={onValidations && ((key, motif) => onValidations((p) => validate(p, key, motif)))} />}
+          {open && <Checks checks={toCheck} onPick={onPick} onValidate={onValidations && ((key, comment) => onValidations((p) => validate(p, key, comment)))} />}
         </div>
       )}
       <div className={`sb-layout${several || side ? '' : ' is-single'}`}>

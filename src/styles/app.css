@@ -4159,16 +4159,12 @@ button.sb-check:focus-visible { outline: 2px solid var(--accent); outline-offset
 .sb-table td.is-bad { color: var(--flag-unsched-fg); font-weight: 650; }
 .sb-check.is-static { min-height: 0; }
 /* A gap that can be closed: « Valider » like « + Ajouter une dimension », then the same
-   compact form (its reasons for fields, ✓, ✕), in the row or under it on a phone. */
+   compact form (a comment field, ✓, ✕), in the row or under it on a phone. */
 .sb-check-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; background: var(--paper); }
 .sb-check-row .sb-check { flex: 1 1 240px; min-width: 0; height: auto; min-height: var(--d-ctl-h); }
 .sb-validate { flex: none; margin: var(--space-2) var(--space-4) var(--space-2) 0; }
-.sb-motifs { margin: var(--space-2) var(--space-4) var(--space-2) 0; }
-.sb-motif-field { height: 24px; padding: 0 var(--space-4); border: 1px solid var(--line-soft); border-radius: calc(var(--radius-md) - 3px); background: var(--paper); color: var(--ink-faint); font: inherit; white-space: nowrap; cursor: pointer; }
-.sb-motif-field:hover { color: var(--ink); }
-.sb-motif-field[aria-pressed="true"] { border-color: var(--accent); color: var(--ink); font-weight: 650; }
-.sb-protect-dim small { display: block; font-size: var(--fs-xs); font-weight: 500; color: var(--ink-faint); white-space: normal; }
-.sb-motif { color: var(--ink-soft); font-size: var(--fs-sm); text-align: right; }
+.sb-motifs { flex: 0 1 320px; margin: var(--space-2) var(--space-4) var(--space-2) 0; }
+.sb-protect-dim small { display: block; font-size: var(--fs-xs); font-weight: 500; color: var(--ink-faint); white-space: normal; overflow-wrap: anywhere; }
 .sb-check-text { min-width: 0; }
 .sb-side-tag { display: inline-block; margin-right: var(--space-4); padding: 0 var(--space-3); border: 1px solid; border-radius: var(--radius-sm); font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; vertical-align: 1px; }
 .sb-side-tag.is-loading { background: var(--hl-blue); border-color: var(--flag-note-bd); color: var(--flag-note-fg); }

@@ -307,16 +307,15 @@ async function handleProtection(request: Request, url: URL, env: Env, cors: Reco
 
 // Dimension gaps closed in a shift's bilan (migration 0015). Stored like the
 // protection plates: one row per (date, poste), last write wins.
-const MOTIFS = ['decoupe', 'autre-poste', 'autre'];
-function validationState(body: unknown): { items: { key: string; motif: string }[] } | null {
+function validationState(body: unknown): { items: { key: string; comment: string }[] } | null {
   const items = (body as { items?: unknown } | null)?.items;
   if (!Array.isArray(items) || items.length > 100) return null;
   const out = [];
   for (const x of items) {
     if (!x || typeof x !== 'object') return null;
-    const { key, motif } = x as Record<string, unknown>;
-    if (typeof key !== 'string' || key.length > 300 || typeof motif !== 'string' || !MOTIFS.includes(motif)) return null;
-    out.push({ key, motif });
+    const { key, comment } = x as Record<string, unknown>;
+    if (typeof key !== 'string' || key.length > 300 || typeof comment !== 'string' || !comment.trim() || comment.length > 200) return null;
+    out.push({ key, comment });
   }
   return { items: out };
 }
