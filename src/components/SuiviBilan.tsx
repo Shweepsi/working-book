@@ -420,22 +420,15 @@ const TickIcon = () => (
  * The gaps already closed stay under them, faint, with their comment; ✕ reopens one. */
 function Checks({ checks, done = [], showColour, onPick, onValidate, onUndo }: { checks: BilanCheck[]; done?: { check: BilanCheck; comment: string }[]; showColour?: boolean; onPick?: (range: string) => void; onValidate?: (key: string, comment: string) => void; onUndo?: (key: string) => void }) {
   const [asking, setAsking] = useState<string | null>(null);
-  // The form being closed stays in its row while it folds away.
-  const [leaving, setLeaving] = useState<string | null>(null);
   const [comment, setComment] = useState('');
-  const ask = (key: string) => {
-    setLeaving(asking);
+  const ask = (key: string | null) => {
     setAsking(key);
     setComment('');
   };
-  const cancel = () => {
-    setLeaving(asking);
-    setAsking(null);
-  };
   const confirm = (key: string) => {
-    if (asking !== key || !comment.trim()) return;
+    if (!comment.trim()) return;
     onValidate?.(key, comment);
-    setAsking(null);
+    ask(null);
   };
   if (!checks.length && !done.length) return <p className="sb-none">Rien à signaler.</p>;
   return (
@@ -463,25 +456,21 @@ function Checks({ checks, done = [], showColour, onPick, onValidate, onUndo }: {
               </span>
             </span>
           )}
-          {onValidate && x.key && asking !== x.key && leaving !== x.key && (
+          {onValidate && x.key && asking !== x.key && (
             <button type="button" className="sb-protect-add sb-validate" onClick={() => ask(x.key as string)} aria-label={`Valider : ${x.text}`}>
               Valider
             </button>
           )}
-          {onValidate && x.key && (asking === x.key || leaving === x.key) && (
+          {onValidate && x.key && asking === x.key && (
             <div
-              className={`sb-protect-form sb-motifs${asking === x.key ? '' : ' is-leaving'}`}
+              className="sb-protect-form sb-motifs"
               role="group"
               aria-label="Commentaire"
-              onAnimationEnd={(e) => {
-                if (leaving === x.key && e.target === e.currentTarget) setLeaving(null);
-              }}
               onKeyDown={(e) => {
-                if (asking !== x.key) return;
                 if (e.key === 'Enter' && e.target instanceof HTMLInputElement) confirm(x.key as string);
                 else if (e.key === 'Escape') {
                   e.stopPropagation();
-                  cancel();
+                  ask(null);
                 }
               }}
             >
@@ -495,7 +484,7 @@ function Checks({ checks, done = [], showColour, onPick, onValidate, onUndo }: {
               >
                 <TickIcon />
               </button>
-              <button type="button" className="sb-protect-remove" onClick={cancel} aria-label="Annuler">
+              <button type="button" className="sb-protect-remove" onClick={() => ask(null)} aria-label="Annuler">
                 <CloseIcon size={12} />
               </button>
             </div>
