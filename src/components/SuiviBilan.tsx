@@ -415,6 +415,33 @@ const TickIcon = () => (
   </svg>
 );
 
+/** The compact form of the plates and of a closed gap: its fields, then ✓ and ✕; Enter
+ * confirms, Escape leaves. */
+function CompactForm({ className, label, okLabel, ready, onConfirm, onCancel, children }: { className?: string; label: string; okLabel: string; ready: boolean; onConfirm: () => void; onCancel: () => void; children: ReactNode }) {
+  return (
+    <div
+      className={className ? `sb-protect-form ${className}` : 'sb-protect-form'}
+      role="group"
+      aria-label={label}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && e.target instanceof HTMLInputElement) onConfirm();
+        else if (e.key === 'Escape') {
+          e.stopPropagation();
+          onCancel();
+        }
+      }}
+    >
+      {children}
+      <button type="button" className="sb-protect-ok" onClick={onConfirm} disabled={!ready} aria-label={okLabel}>
+        <TickIcon />
+      </button>
+      <button type="button" className="sb-protect-remove" onClick={onCancel} aria-label="Annuler">
+        <CloseIcon size={12} />
+      </button>
+    </div>
+  );
+}
+
 /** The rows to look at; with `onPick` (on screen), each one brings its cells up in Suivi.
  * With `onValidate`, a gap takes a « Valider » that opens a form like the plates': a typed comment, ✓.
  * The gaps already closed stay under them, faint, with their comment; ✕ reopens one. */
@@ -433,80 +460,52 @@ function Checks({ checks, done = [], showColour, onPick, onValidate, onUndo }: {
   if (!checks.length && !done.length) return <p className="sb-none">Rien à signaler.</p>;
   return (
     <ul className="sb-checks">
-      {checks.map((x, i) => (
-        <li key={x.id ?? i}>
-          <div className="sb-check-row">
-          {onPick && x.range ? (
-            <button type="button" className="sb-check" onClick={() => onPick(x.range as string)} title="Voir la ligne dans Suivi">
-              <span className="sb-check-text">
-                <SideTag side={x.side} />
-                {x.text}
-              </span>
-              {!(onValidate && x.key) && (
-                <span className="sb-go" aria-hidden="true">
-                  <NextIcon size={14} />
-                </span>
-              )}
-            </button>
-          ) : (
-            <span className="sb-check is-static">
-              <span className="sb-check-text">
-                <SideTag side={x.side} />
-                {x.text}
-              </span>
-            </span>
-          )}
-          {onValidate && x.key && asking !== x.id && (
-            <button type="button" className="sb-protect-add sb-validate" onClick={() => ask(x.id as string)} aria-label={`Valider : ${x.text}`}>
-              Valider
-            </button>
-          )}
-          {onValidate && x.key && asking === x.id && (
-            <div
-              className="sb-protect-form sb-motifs"
-              role="group"
-              aria-label="Commentaire"
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && e.target instanceof HTMLInputElement) confirm(x.key as string);
-                else if (e.key === 'Escape') {
-                  e.stopPropagation();
-                  ask(null);
-                }
-              }}
-            >
-              <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Commentaire" aria-label="Commentaire" maxLength={MAX_COMMENT} autoFocus />
-              <button
-                type="button"
-                className="sb-protect-ok"
-                disabled={!comment.trim()}
-                onClick={() => confirm(x.key as string)}
-                aria-label="Valider l’écart"
-              >
-                <TickIcon />
+      {checks.map((x, i) => {
+        const gap = onValidate ? x.gap : undefined;
+        const range = onPick ? x.range : undefined;
+        const text = (
+          <span className="sb-check-text">
+            <SideTag side={x.side} />
+            {x.text}
+          </span>
+        );
+        return (
+          <li key={x.gap?.id ?? i} className="sb-check-row">
+            {range ? (
+              <button type="button" className="sb-check" onClick={() => onPick?.(range)} title="Voir la ligne dans Suivi">
+                {text}
               </button>
-              <button type="button" className="sb-protect-remove" onClick={() => ask(null)} aria-label="Annuler">
-                <CloseIcon size={12} />
+            ) : (
+              <span className="sb-check">{text}</span>
+            )}
+            {gap && asking !== gap.id && (
+              <button type="button" className="sb-protect-add sb-validate" onClick={() => ask(gap.id)} aria-label={`Valider : ${x.text}`}>
+                Valider
               </button>
-            </div>
-          )}
-          {/* On a gap the chevron goes last, after « Valider »; the sentence beside it is the named button. */}
-          {onValidate && x.key && onPick && x.range && (
-            <button type="button" className="sb-go sb-go-last" onClick={() => onPick(x.range as string)} tabIndex={-1} aria-hidden="true">
-              <NextIcon size={14} />
-            </button>
-          )}
-          </div>
-        </li>
-      ))}
+            )}
+            {gap && asking === gap.id && (
+              <CompactForm className="sb-why" label="Commentaire" okLabel="Valider l’écart" ready={!!comment.trim()} onConfirm={() => confirm(gap.key)} onCancel={() => ask(null)}>
+                <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Commentaire" aria-label="Commentaire" maxLength={MAX_COMMENT} autoFocus />
+              </CompactForm>
+            )}
+            {/* The chevron goes last, after « Valider »; the sentence beside it is the named button. */}
+            {range && (
+              <button type="button" className="sb-go" onClick={() => onPick?.(range)} tabIndex={-1} aria-hidden="true">
+                <NextIcon size={14} />
+              </button>
+            )}
+          </li>
+        );
+      })}
       {done.map(({ check, comment }) => {
-        const key = check.key as string;
+        const { key, colour } = check.gap as NonNullable<BilanCheck['gap']>;
         return (
           <li key={key} className="sb-done">
             <span className="sb-done-tick" aria-hidden="true">
               <TickIcon />
             </span>
             <button type="button" className="sb-done-text" onClick={() => check.range && onPick?.(check.range)} title="Voir la ligne dans Suivi">
-              {showColour && `${key.slice(0, key.indexOf('|'))} · `}
+              {showColour && `${colour} · `}
               {check.text} <span className="sb-done-com">· {comment}</span>
             </button>
             <button type="button" className="sb-protect-remove" onClick={() => onUndo?.(key)} aria-label={`Rouvrir : ${check.text}`} title="Rouvrir">
@@ -568,13 +567,6 @@ function ProtectionEditor({ state, onChange }: { state: ProtectionState; onChang
     onChange((p) => ({ ...p, lines: [...p.lines, { id, longueur: draft.longueur.trim(), epaisseur: draft.epaisseur.trim(), nombre: 0 }] }));
     cancel();
   };
-  const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') confirm();
-    else if (e.key === 'Escape') {
-      e.stopPropagation();
-      cancel();
-    }
-  };
   return (
     <Section title="Plaques de protection">
       {state.lines.length > 0 && (
@@ -599,19 +591,11 @@ function ProtectionEditor({ state, onChange }: { state: ProtectionState; onChang
         </ul>
       )}
       {adding ? (
-        <div className="sb-protect-form" onKeyDown={onKey}>
+        <CompactForm label="Nouvelle dimension" okLabel="Valider la dimension" ready={ready} onConfirm={confirm} onCancel={cancel}>
           <input value={draft.longueur} onChange={(e) => setDraft((d) => ({ ...d, longueur: e.target.value }))} inputMode="numeric" placeholder="Long." aria-label="Longueur en mm" autoFocus maxLength={20} />
           <span aria-hidden="true">x</span>
           <input value={draft.epaisseur} onChange={(e) => setDraft((d) => ({ ...d, epaisseur: e.target.value }))} placeholder="Ép." aria-label="Épaisseur" maxLength={20} />
-          <button type="button" className="sb-protect-ok" onClick={confirm} disabled={!ready} aria-label="Valider la dimension">
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M2.5 6.5l2.5 2.5 4.5-5.5" />
-            </svg>
-          </button>
-          <button type="button" className="sb-protect-remove" onClick={cancel} aria-label="Annuler">
-            <CloseIcon size={12} />
-          </button>
-        </div>
+        </CompactForm>
       ) : (
         <button type="button" className="sb-protect-add" onClick={() => setAdding(true)}>
           + Ajouter une dimension

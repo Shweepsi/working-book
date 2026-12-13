@@ -74,11 +74,8 @@ export interface BilanCheck {
   text: string;
   /** Who it is for: the operator at Début de Ligne or at Fin de Ligne; none for a remark about both. */
   side?: 'loading' | 'unloading';
-  /** Set on a gap the operator may close with a reason (`validation.ts`): what it is closed
-   * under, figures included. */
-  key?: string;
-  /** The same gap whatever its figures: colour and dimension. */
-  id?: string;
+  /** Set on a gap the operator may close with a comment (`closable` in `validation.ts`). */
+  gap?: { colour: string; id: string; key: string };
   /** Where it is in Suivi ("Suivi!N47:AA47"); none for a remark about the whole block. */
   range?: string;
 }

@@ -4107,21 +4107,19 @@ body.is-col-resizing * {
 .sb-checks li + li { border-top: 1px solid var(--line-faint); }
 .sb-check {
   display: flex;
+  flex: 1 1 160px;
   align-items: center;
-  gap: var(--space-6);
-  width: 100%;
-  height: var(--d-ctl-h);
+  min-width: 0;
+  min-height: var(--d-ctl-h);
   padding: var(--space-4) var(--space-6);
   border: 0;
-  background: var(--paper);
+  background: transparent;
   color: var(--ink);
   font: inherit;
   text-align: left;
 }
 button.sb-check { cursor: pointer; }
-button.sb-check:hover { background: var(--paper-2); }
 button.sb-check:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.sb-check { justify-content: space-between; }
 /* Protection plates (lib/protection.ts): their own rubric, never rejects.
    Typed on a tablet, so every control is a finger wide. */
 .sb .sb-aside { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--ink); font-size: var(--fs-md); }
@@ -4157,29 +4155,24 @@ button.sb-check:focus-visible { outline: 2px solid var(--accent); outline-offset
 .sb-shifts .sb-unit { font-weight: 400; color: var(--ink-faint); }
 .sb-shift-none { text-align: center !important; color: var(--ink-faint); font-style: italic; }
 .sb-table td.is-bad { color: var(--flag-unsched-fg); font-weight: 650; }
-.sb-check.is-static { min-height: 0; }
 /* A gap that can be closed: « Valider » like « + Ajouter une dimension », then the same
    compact form (a comment field, ✓, ✕), in the row or under it on a phone. */
 .sb-check-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; background: var(--paper); }
 /* One row under the pointer, whatever it holds. */
-.sb-check-row:has(button.sb-check:hover, .sb-go-last:hover) { background: var(--paper-2); }
-.sb-check-row button.sb-check, .sb-check-row button.sb-check:hover { background: transparent; }
-.sb-check-row:has(button.sb-check:hover, .sb-go-last:hover) .sb-go { color: var(--accent); }
-.sb-go-last { align-self: stretch; padding: 0 var(--space-6) 0 var(--space-2); border: 0; background: transparent; cursor: pointer; }
-.sb-check-row .sb-check { flex: 1 1 160px; min-width: 0; height: auto; min-height: var(--d-ctl-h); }
+.sb-check-row:has(button.sb-check:hover, .sb-go:hover) { background: var(--paper-2); }
+.sb-check-row:has(button.sb-check:hover, .sb-go:hover) .sb-go { color: var(--accent); }
 .sb-validate { flex: none; margin: var(--space-2) 0; }
-.sb-motifs { flex: 1 1 220px; max-width: 320px; margin: var(--space-2) 0 var(--space-2) var(--space-4); }
 /* No jump: the row already has the form's height; where the form wraps (phone), it unfolds. */
-.sb-check-row:has(.sb-validate, .sb-motifs) { min-height: 40px; }
-.sb-motifs { box-sizing: border-box; height: 30px; overflow: hidden; animation: sb-unfold 240ms cubic-bezier(0.22, 1, 0.36, 1); }
-@keyframes sb-unfold { from { height: 0; margin-top: 0; margin-bottom: 0; opacity: 0; transform: translateX(10px); } }
-@media (prefers-reduced-motion: reduce) { .sb-motifs { animation: none; } }
+.sb-check-row:has(.sb-validate, .sb-why) { min-height: 40px; }
+.sb-why { flex: 1 1 220px; max-width: 320px; height: 30px; margin: var(--space-2) 0 var(--space-2) var(--space-4); overflow: hidden; animation: sb-why-in 240ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes sb-why-in { from { height: 0; margin-top: 0; margin-bottom: 0; opacity: 0; transform: translateX(10px); } }
+@media (prefers-reduced-motion: reduce) { .sb-why { animation: none; } }
 /* « À vérifier » unfolds and folds back, moving the figures rather than jumping.
    Folded, it is hidden once the motion ends, so Tab can't reach into it. */
 .sb-unfold { display: grid; grid-template-rows: 0fr; margin-top: calc(-1 * var(--space-4)); opacity: 0; visibility: hidden; transition: grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1), margin-top 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease, visibility 0s 280ms; }
-.sb-unfold.is-open { grid-template-rows: 1fr; margin-top: 0; opacity: 1; visibility: visible; transition: grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1), margin-top 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease; }
+.sb-unfold.is-open { grid-template-rows: 1fr; margin-top: 0; opacity: 1; visibility: visible; transition-delay: 0s; }
 .sb-unfold > div { min-height: 0; overflow: hidden; }
-@media (prefers-reduced-motion: reduce) { .sb-unfold, .sb-unfold.is-open { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sb-unfold { transition: none; } }
 /* Closed gaps: at the foot of the list, faint, one line where it fits. */
 .sb-checks li.sb-done { display: flex; align-items: center; gap: var(--space-4); padding: 0 var(--space-4) 0 var(--space-6); background: var(--paper); color: var(--ink-faint); font-size: var(--fs-sm); }
 .sb-done-tick { flex: none; display: grid; }
@@ -4192,8 +4185,7 @@ button.sb-check:focus-visible { outline: 2px solid var(--accent); outline-offset
 .sb-side-tag { display: inline-block; margin-right: var(--space-4); padding: 0 var(--space-3); border: 1px solid; border-radius: var(--radius-sm); font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; vertical-align: 1px; }
 .sb-side-tag.is-loading { background: var(--hl-blue); border-color: var(--flag-note-bd); color: var(--flag-note-fg); }
 .sb-side-tag.is-unloading { background: var(--hl-green); border-color: var(--flag-ok-bd); color: var(--flag-ok-fg); }
-.sb-go { flex: none; font-size: 20px; line-height: 1; color: var(--ink-faint); }
-button.sb-check:hover .sb-go { color: var(--accent); }
+.sb-go { flex: none; align-self: stretch; padding: 0 var(--space-6) 0 var(--space-2); border: 0; background: transparent; color: var(--ink-faint); font-size: 20px; line-height: 1; cursor: pointer; }
 
 /* The line's calculators (SuiviCalculs.tsx). */
 .sc-row { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-end; }

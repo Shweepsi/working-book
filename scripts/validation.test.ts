@@ -12,27 +12,27 @@ const shift = (conso: number, out: number): LineData => ({
   scraps: [],
 });
 const open = (d: LineData, v = EMPTY_VALIDATIONS) => splitChecks(computeLineBilan(d).checks, v).open.map((c) => c.text);
-const gapOf = (d: LineData) => computeLineBilan(d).checks.find((c) => c.key);
+const gapOf = (d: LineData) => computeLineBilan(d).checks.find((c) => c.gap)?.gap;
 
 test('only a dimension gap can be validated', () => {
   const checks = computeLineBilan(shift(49, 35)).checks;
-  assert.deepEqual(checks.map((c) => [c.text, c.id ?? null, !!c.key]), [
-    ['N° TAG manquant.', null, false],
-    ['6000 x 6 : 49 consommées pour 35 sorties.', 'SNX70|6000 x 6', true],
+  assert.deepEqual(checks.map((c) => [c.text, c.gap?.id ?? null]), [
+    ['N° TAG manquant.', null],
+    ['6000 x 6 : 49 consommées pour 35 sorties.', 'SNX70|6000 x 6'],
   ]);
 });
 
 test('a validated gap leaves the list with its reason, and comes back when undone', () => {
   const d = shift(49, 35);
-  const v = validate(EMPTY_VALIDATIONS, gapOf(d)!.key!, 'découpe 4500');
+  const v = validate(EMPTY_VALIDATIONS, gapOf(d)!.key, 'découpe 4500');
   const split = splitChecks(computeLineBilan(d).checks, v);
   assert.deepEqual(split.open.map((c) => c.text), ['N° TAG manquant.']);
-  assert.deepEqual(split.done.map((x) => [x.check.id, x.comment]), [['SNX70|6000 x 6', 'découpe 4500']]);
-  assert.equal(open(d, unvalidate(v, gapOf(d)!.key!)).length, 2);
+  assert.deepEqual(split.done.map((x) => [x.check.gap?.id, x.comment]), [['SNX70|6000 x 6', 'découpe 4500']]);
+  assert.equal(open(d, unvalidate(v, gapOf(d)!.key)).length, 2);
 });
 
 test('new figures bring the gap back', () => {
-  const v = validate(EMPTY_VALIDATIONS, gapOf(shift(49, 35))!.key!, 'découpe 4500');
+  const v = validate(EMPTY_VALIDATIONS, gapOf(shift(49, 35))!.key, 'découpe 4500');
   assert.ok(open(shift(52, 35), v).includes('6000 x 6 : 52 consommées pour 35 sorties.'));
 });
 
@@ -60,7 +60,7 @@ test('a key fits what the Worker takes, however long the colour name is', () => 
   const d = shift(49, 35);
   d.colours[0].name = 'x'.repeat(400);
   const gap = gapOf(d)!;
-  assert.ok(gap.key!.length <= 300, `${gap.key!.length} characters`);
+  assert.ok(gap.key.length <= 300, `${gap.key.length} characters`);
   // The sentence stays in the key: new figures still bring the gap back.
-  assert.ok(gap.key!.endsWith('|6000 x 6 : 49 consommées pour 35 sorties.'));
+  assert.ok(gap.key.endsWith('|6000 x 6 : 49 consommées pour 35 sorties.'));
 });

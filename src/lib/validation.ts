@@ -1,6 +1,6 @@
 // Closing a dimension gap: the operator types why (cut glass, the other shift…)
-// and it leaves the count. Only those checks carry a `key`; it holds the colour
-// and the sentence, so new figures bring the gap back.
+// and it leaves the count. Only those checks carry a `gap`; its key holds the
+// colour and the sentence, so new figures bring the gap back.
 
 import type { BilanCheck } from './suiviBilan.ts';
 
@@ -12,6 +12,16 @@ export interface Validation {
 export interface ValidationState {
   items: Validation[];
 }
+
+/** The longest key the Worker takes. */
+const MAX_KEY = 300;
+
+/** A dimension gap: `id` whatever its figures, `key` what it is closed under. */
+export const closable = (colour: string, dim: string, text: string) => ({
+  colour,
+  id: `${colour}|${dim}`,
+  key: `${colour.slice(0, 80)}|${text}`.slice(0, MAX_KEY),
+});
 
 export const EMPTY_VALIDATIONS: ValidationState = { items: [] };
 
@@ -41,7 +51,7 @@ export function splitChecks(checks: BilanCheck[], s: ValidationState): { open: B
   const open: BilanCheck[] = [];
   const done: { check: BilanCheck; comment: string }[] = [];
   for (const check of checks) {
-    const comment = check.key ? comments.get(check.key) : undefined;
+    const comment = check.gap && comments.get(check.gap.key);
     if (comment) done.push({ check, comment });
     else open.push(check);
   }
