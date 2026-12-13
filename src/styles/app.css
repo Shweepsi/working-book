@@ -1265,15 +1265,6 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
   .tabs { padding: 2px; }
   .tabs .tab { padding: 6px 12px; font-size: var(--fs-md); min-height: 34px; }
 
-  .date-nav { gap: 0; padding: 2px; }
-  .date-day { width: 118px; }
-
-  .shift-bar { gap: 4px; }
-  .shift-switch { gap: 0; }
-  .shift-chip { padding: 0 5px 0 9px; gap: 4px; font-size: var(--fs-sm); }
-  .shift-chip .shift-poste { padding: 1px 5px; font-size: 10px; }
-  .live-btn { padding: 0 8px; }
-
   .type-strip {
     margin: 0 -14px 14px;
     padding: 4px 14px 10px;
@@ -1517,8 +1508,8 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
    keeps its width from one day to the next. */
 .shift-chip .live-dot {
   position: absolute;
-  top: 3px;
-  left: 3px;
+  top: 4px;
+  left: 4px;
   width: 5px;
   height: 5px;
   border-radius: var(--radius-pill);
@@ -1529,6 +1520,19 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
 .shift-chip.active .live-dot {
   background: var(--paper);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--paper) 28%, transparent);
+}
+
+/* Phones: the day and « Live » on one line, the shift under them, at a width
+   that leaves room for the tools' button beside. After the base rules. */
+@media (max-width: 600px) {
+  .shift-picker { width: min-content; }
+  .shift-bar { display: contents; }
+  .shift-switch { order: 1; gap: 0; }
+  .live-btn { margin-left: auto; }
+  .shift-chip { padding: 0 5px 0 9px; gap: 4px; }
+  .shift-chip::after { left: 9px; right: 5px; }
+  .shift-chip .shift-poste { padding: 1px 5px; }
+  .shift-chip .live-dot { left: 3px; }
 }
 @keyframes live-pulse {
   0%, 100% { opacity: 1; }
