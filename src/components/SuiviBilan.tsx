@@ -416,9 +416,14 @@ const TickIcon = () => (
 );
 
 /** The rows to look at; with `onPick` (on screen), each one brings its cells up in Suivi.
- * With `onValidate`, a gap takes a ✓ that asks why before closing it. */
+ * With `onValidate`, a gap takes a « Valider » that opens a form like the plates': the reason, ✓. */
 function Checks({ checks, onPick, onValidate }: { checks: BilanCheck[]; onPick?: (range: string) => void; onValidate?: (key: string, motif: Motif) => void }) {
   const [asking, setAsking] = useState<string | null>(null);
+  const [motif, setMotif] = useState<Motif | null>(null);
+  const ask = (key: string | null) => {
+    setAsking(key);
+    setMotif(null);
+  };
   if (!checks.length) return <p className="sb-none">Rien à signaler.</p>;
   return (
     <ul className="sb-checks">
@@ -443,32 +448,46 @@ function Checks({ checks, onPick, onValidate }: { checks: BilanCheck[]; onPick?:
               </span>
             </span>
           )}
-          {onValidate && x.key && (
-            <button
-              type="button"
-              className="sb-protect-ok sb-validate"
-              onClick={() => setAsking((k) => (k === x.key ? null : (x.key as string)))}
-              aria-expanded={asking === x.key}
-              aria-label={`Valider : ${x.text}`}
-              title="Valider cet écart"
-            >
-              <TickIcon />
+          {onValidate && x.key && asking !== x.key && (
+            <button type="button" className="sb-protect-add sb-validate" onClick={() => ask(x.key as string)} aria-label={`Valider : ${x.text}`}>
+              Valider
             </button>
           )}
-          </div>
           {onValidate && x.key && asking === x.key && (
-            <div className="sb-protect-form sb-motifs" role="group" aria-label="Motif">
-              <span>Motif</span>
+            <div
+              className="sb-protect-form sb-motifs"
+              role="group"
+              aria-label="Motif"
+              onKeyDown={(e) => {
+                if (e.key !== 'Escape') return;
+                e.stopPropagation();
+                ask(null);
+              }}
+            >
               {MOTIFS.map((m) => (
-                <button key={m.id} type="button" className="sb-motif-chip" onClick={() => onValidate(x.key as string, m.id)}>
+                <button key={m.id} type="button" className="sb-motif-field" aria-pressed={motif === m.id} onClick={() => setMotif(m.id)} autoFocus={m === MOTIFS[0]}>
                   {m.label}
                 </button>
               ))}
-              <button type="button" className="sb-protect-remove" onClick={() => setAsking(null)} aria-label="Annuler">
+              <button
+                type="button"
+                className="sb-protect-ok"
+                disabled={!motif}
+                onClick={() => {
+                  if (!motif) return;
+                  onValidate(x.key as string, motif);
+                  ask(null);
+                }}
+                aria-label="Valider l’écart"
+              >
+                <TickIcon />
+              </button>
+              <button type="button" className="sb-protect-remove" onClick={() => ask(null)} aria-label="Annuler">
                 <CloseIcon size={12} />
               </button>
             </div>
           )}
+          </div>
         </li>
       ))}
     </ul>
