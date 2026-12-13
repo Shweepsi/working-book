@@ -5058,7 +5058,6 @@ button.as-row:focus-visible {
   .sync-row.is-syncing .sync-glyph { animation: none; }
 }
 
-
 /* ---------- Toasts ----------
    Stack of feedback chips at the bottom of the viewport. Each toast carries its
    own TTL via `--toast-ttl`; the progress bar consumes the bar from full to
@@ -5968,8 +5967,8 @@ button.as-row:focus-visible {
 :root .app-header .date-nav .date-input { height: 100%; min-height: 0; padding-top: 0; padding-bottom: 0; }
 :root .app-header .date-nav .live-btn { height: calc(var(--d-ctl-h) - 6px); min-height: 0; }
 :root .app-header .shift-chip { height: var(--d-ctl-h); min-height: 0; padding-top: 0; padding-bottom: 0; }
-:root .app-header .hdr-tools .btn.icon,
 .btn.gear { position: relative; }
+:root .app-header .hdr-tools .btn.icon,
 :root .app-header .hdr-tools .btn.gear { width: var(--d-ctl-h); height: var(--d-ctl-h); min-height: 0; }
 
 /* The header's tools in a menu (ToolsMenu.tsx), when they'd start a second line. */
