@@ -1,5 +1,5 @@
 // The header's shift picker: the date (‹ › by day), the
-// shift (‹ › shift by shift, across midnight) and « Live » back to now.
+// shift (‹ › shift by shift, across midnight) and the live button back to now.
 
 import { addDaysISO } from '../lib/shiftCalendar';
 import type { Poste, ShiftKey } from '../types';
@@ -24,7 +24,7 @@ export default function ShiftPicker<K extends ShiftKey>({ date, shiftKey, live, 
   return (
     // One block in the header: when the line is short, the day and its shift wrap together.
     <div className="shift-picker">
-      <div className={`date-nav${away ? ' is-away' : ''}`} role="group" aria-label="Date">
+      <div className="date-nav" role="group" aria-label="Date">
         <button type="button" className="btn ghost icon" onClick={() => onDate(addDaysISO(date, -1))} aria-label="Jour précédent" title="Jour précédent">
           <PrevIcon />
         </button>
@@ -71,10 +71,10 @@ export default function ShiftPicker<K extends ShiftKey>({ date, shiftKey, live, 
           className={`live-btn${away ? ' is-away' : ''}`}
           onClick={onLive}
           aria-current={away ? undefined : 'true'}
+          aria-label={away ? 'Aller au poste en cours' : 'Poste en cours'}
           title={away ? 'Aller au poste en cours (T)' : 'Poste en cours'}
         >
-          <LiveIcon size={14} />
-          Live
+          <LiveIcon />
         </button>
       </div>
     </div>

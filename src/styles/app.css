@@ -1370,7 +1370,7 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
   .sheet-head { margin-bottom: 10px; }
 }
 
-/* Date nav: ‹ › step by day; amber while another shift than the running one is shown. */
+/* Date nav: ‹ › step by day. */
 .date-nav {
   display: inline-flex;
   align-items: center;
@@ -1400,7 +1400,6 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
   outline: 0;
   min-height: 28px;
 }
-.date-nav.is-away { border-color: var(--flag-sched-bd); background: color-mix(in srgb, var(--hl-yellow) 55%, var(--paper)); }
 
 /* Shift switch: ‹ › step shift by shift around Matin / Après-Midi / Nuit.
    16px between the day and the shift at every density: two pairs of arrows. */
@@ -1474,29 +1473,26 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
   color: var(--ink);
 }
 
-/* « Live »: lit while the shift on screen is the one running, a plain dark
+/* Live: lit while the shift on screen is the one running, a plain dark
    button back to it otherwise. */
 .live-btn {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: 0 var(--space-5);
+  justify-content: center;
+  width: var(--d-ctl-h);
+  padding: 0;
+  flex-shrink: 0;
   border: 1px solid var(--accent);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--accent) 12%, var(--paper));
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--fs-md);
-  font-weight: 600;
+  color: var(--accent);
   min-height: 30px;
   cursor: default;
 }
-.live-btn svg { color: var(--accent); }
 .live-btn.is-away { border-color: var(--ink); background: var(--ink); color: var(--paper); cursor: pointer; }
-.live-btn.is-away svg { color: inherit; }
 .live-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* Phones: the day and « Live » on one line, the shift under them, at a width
+/* Phones: the day and the live button on one line, the shift under them, at a width
    that leaves room for the tools' button beside. After the base rules. */
 @media (max-width: 600px) {
   .shift-picker { width: min-content; }
