@@ -1442,11 +1442,6 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
 }
 /* The hit area keeps the control's full height. */
 .shift-chip::before { content: ''; position: absolute; inset: -3px 0; }
-/* The shift's colour, a bar under its name. */
-.shift-chip::after { content: ''; position: absolute; left: var(--space-4); right: var(--space-4); bottom: 1px; height: 2px; border-radius: var(--radius-pill); background: var(--shift-c); }
-.shift-chip.shift-M { --shift-c: var(--flag-sched-bd); }
-.shift-chip.shift-A { --shift-c: var(--flag-note-bd); }
-.shift-chip.shift-N { --shift-c: var(--ink-soft); }
 
 .shift-chip:hover { background: var(--paper-2); }
 
@@ -1503,7 +1498,6 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
   .shift-switch { order: 1; gap: 0; }
   .live-btn { margin-left: auto; }
   .shift-chip { padding: 0 7px; gap: 4px; }
-  .shift-chip::after { left: 7px; right: 7px; }
   .shift-chip .shift-poste { padding: 1px 5px; }
 }
 
