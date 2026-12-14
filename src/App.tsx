@@ -6,6 +6,7 @@ import Schedules from './components/Schedules';
 import Settings from './components/Settings';
 import ShiftPicker from './components/ShiftPicker';
 import { isAfter } from './lib/shiftMenu';
+import { centerShift } from './lib/headerCenter';
 import Suivi from './components/Suivi';
 import { SYNC_ENABLED } from './lib/api';
 import { IS_DEV_BUILD, SHOWS_ADVANCED, SHOWS_SUIVI } from './lib/channel';
@@ -420,6 +421,16 @@ export default function App() {
       const rest = [...h.children].filter((el) => !el.classList.contains('hdr-tools')) as HTMLElement[];
       const needed = rest.reduce((n, el) => n + el.offsetWidth + gap, 0) + toolsWidth.current;
       setToolsMenu(needed > room + 0.5);
+
+      // The shift picker goes to the middle of its line.
+      const sp = h.querySelector<HTMLElement>(':scope > .sp');
+      if (!sp) return;
+      sp.style.marginLeft = '';
+      const onItsLine = (el: HTMLElement) => el.offsetTop < sp.offsetTop + sp.offsetHeight && el.offsetTop + el.offsetHeight > sp.offsetTop;
+      const taken = (els: Element[]) => (els as HTMLElement[]).filter(onItsLine).reduce((n, el) => n + el.offsetWidth + gap, 0);
+      const items = [...h.children];
+      const at = items.indexOf(sp);
+      sp.style.marginLeft = `${centerShift(room, taken(items.slice(0, at)), sp.offsetWidth, taken(items.slice(at + 1)))}px`;
     };
     const ro = new ResizeObserver(check);
     ro.observe(h);
