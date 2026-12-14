@@ -1395,6 +1395,8 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
   color: var(--ink);
   cursor: pointer;
   touch-action: pan-y;
+  /* The dragged content never leaves the capsule. */
+  overflow: hidden;
 }
 .sp-face {
   display: flex;
@@ -1450,6 +1452,7 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
 .sp-live::after { content: ''; position: absolute; inset: -5px; }
 .sp-live span { display: inline-flex; }
 .sp-live.is-away { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); cursor: pointer; }
+.sp-row, .sp-pick { transition: transform 120ms ease; }
 .sp-live:active, .sp-row:active, .sp-pick:active { transform: scale(.97); }
 .sp-ping svg { animation: sp-ping 450ms ease-out; }
 
@@ -1508,9 +1511,10 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
   .sp-row, .sp-pick { height: 44px; }
 }
 @keyframes sp-open { from { opacity: 0; transform: translateY(-8px) scale(.96); } }
-@keyframes sp-ping { from { opacity: 0; transform: scale(.55); } }
+@keyframes sp-ping { from { opacity: .3; transform: scale(.7); } }
 @media (prefers-reduced-motion: reduce) {
-  .sp-face, .sp-ping svg, .app-header .popover.sp-menu { animation: none; transition: none; }
+  .sp-face, .sp-team, .sp-live, .sp-row, .sp-pick, .sp-ping svg, .app-header .popover.sp-menu { animation: none; transition: none; }
+  .sp-live:active, .sp-row:active, .sp-pick:active { transform: none; }
 }
 
 .rest-hint {

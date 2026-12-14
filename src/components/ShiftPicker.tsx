@@ -131,7 +131,9 @@ export default function ShiftPicker({ date, shiftKey, live, shifts, onSelect, on
     if (Math.abs(dx) < 8) return;
     main.current?.setPointerCapture(e.pointerId);
     main.current?.classList.add('is-dragging');
-    face.current.style.transform = `translateX(${Math.max(-28, Math.min(28, dx * 0.4))}px)`;
+    // Towards a later shift there is nothing on the running one: it barely gives.
+    const travel = !away && dx < 0 ? 3 : 14;
+    face.current.style.transform = `translateX(${Math.max(-travel, Math.min(travel, dx * 0.4))}px)`;
   }
   function onPointerUp(e: PointerEvent) {
     if (dragFrom.current === null) return;
