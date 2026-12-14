@@ -33,7 +33,6 @@ export default function ShiftPicker({ date, shiftKey, live, shifts, onSelect, on
   const wrap = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLButtonElement>(null);
   const face = useRef<HTMLSpanElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const dragFrom = useRef<number | null>(null);
   const swiped = useRef(false);
@@ -76,12 +75,9 @@ export default function ShiftPicker({ date, shiftKey, live, shifts, onSelect, on
     };
   }, [open]);
 
-  // On opening: keep the menu inside the screen and bring the selected day into view.
+  // On opening: bring the selected day into view.
   useLayoutEffect(() => {
-    if (!open || !wrap.current || !menu.current || !list.current) return;
-    const left = wrap.current.getBoundingClientRect().left;
-    const over = left + menu.current.offsetWidth - (document.documentElement.clientWidth - 8);
-    menu.current.style.left = over > 0 ? `${-Math.min(over, left - 8)}px` : '0px';
+    if (!open || !list.current) return;
     const day = list.current.querySelector<HTMLElement>('.sp-row.active')?.closest('section');
     if (day) list.current.scrollTop = day.offsetTop;
   }, [open]);
@@ -198,7 +194,7 @@ export default function ShiftPicker({ date, shiftKey, live, shifts, onSelect, on
       </div>
 
       {open && (
-        <div className="popover sp-menu" ref={menu} role="dialog" aria-label="Choisir un poste">
+        <div className="popover sp-menu" role="dialog" aria-label="Choisir un poste">
           <div className="sp-list" ref={list}>
             {menuDays(from, live, count).map((day) => (
               <section key={day.date} data-day={day.date}>
