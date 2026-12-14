@@ -1385,7 +1385,7 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
 .sp-main {
   display: flex;
   align-items: center;
-  width: 212px;
+  width: 184px;
   height: 100%;
   padding: 0;
   border: 0;

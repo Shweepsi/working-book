@@ -64,7 +64,7 @@ const SHIFT_HEADER = TABS.some((t) => t.shiftScoped);
 
 const SHIFT_TABS = [
   { key: 'M', label: 'Matin' },
-  { key: 'A', label: 'Après-Midi' },
+  { key: 'A', label: 'Aprèm' },
   { key: 'N', label: 'Nuit' },
 ] as const satisfies readonly { key: Exclude<ShiftKey, 'R'>; label: string }[];
 
