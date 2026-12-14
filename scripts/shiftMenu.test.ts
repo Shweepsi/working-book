@@ -2,7 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isAfter, menuDays, wheelGate } from '../src/lib/shiftMenu.ts';
+import { calendarMonths, isAfter, menuDays, wheelGate } from '../src/lib/shiftMenu.ts';
 
 test('newest first, up to the running shift', () => {
   assert.deepEqual(menuDays('2026-12-14', { date: '2026-12-14', shiftKey: 'A' }, 2), [
@@ -34,4 +34,16 @@ test('a trackpad flick is one step, however long its momentum lasts', () => {
 test('wheel notches apart from each other are a step each', () => {
   const gate = wheelGate();
   assert.deepEqual([gate(1000, 100), gate(1400, 100), gate(1800, -100)], [true, true, true]);
+});
+
+test('the calendar has Monday-first months and stops with the running week', () => {
+  const [november, december] = calendarMonths('2026-11', '2026-12-15');
+  // 1 November 2026 is a Sunday, 1 December a Tuesday.
+  assert.deepEqual([november!.month, november!.lead, november!.days.length], ['2026-11', 6, 30]);
+  assert.deepEqual([december!.month, december!.lead, december!.days.at(-1)], ['2026-12', 1, '2026-12-20']);
+});
+
+test('the calendar crosses a year', () => {
+  const months = calendarMonths('2025-12', '2026-01-01');
+  assert.deepEqual(months.map((m) => [m.month, m.days.at(-1)]), [['2025-12', '2025-12-31'], ['2026-01', '2026-01-04']]);
 });

@@ -1,10 +1,11 @@
 // The header's shift picker: one capsule (team, day, shift) with the live button
-// inside it. The capsule opens the last shifts, day by day, over a date button;
-// swiping or scrolling over it steps shift by shift.
+// inside it. The capsule opens the last shifts, day by day, over a button to the
+// calendar; swiping or scrolling over it steps shift by shift.
 
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { addDaysISO, POSTES, shiftFor } from '../lib/shiftCalendar';
-import { menuDays, wheelGate, type DayShiftKey } from '../lib/shiftMenu';
+import { formatDay, menuDays, wheelGate, type DayShiftKey } from '../lib/shiftMenu';
+import DateGrid from './DateGrid';
 import { CalendarIcon, LiveIcon } from './icons';
 
 interface ShiftPickerProps {
@@ -20,16 +21,12 @@ interface ShiftPickerProps {
 
 const teamOn = (date: string, key: DayShiftKey) => POSTES.find((p) => shiftFor(p, date).key === key) ?? null;
 
-const format = (iso: string, options: Intl.DateTimeFormatOptions) => {
-  const text = new Date(`${iso}T00:00:00Z`).toLocaleDateString('fr-FR', { ...options, timeZone: 'UTC' });
-  return text.charAt(0).toUpperCase() + text.slice(1);
-};
-
 export default function ShiftPicker({ date, shiftKey, live, shifts, onSelect, onStep, onLive }: ShiftPickerProps) {
   const [open, setOpen] = useState(false);
   const [ping, setPing] = useState(0);
   // A day chosen in the calendar: the list scrolls to it.
-  const [shown, setShown] = useState<{ day: string } | null>(null);
+  const [shown, setShown] = useState<string | null>(null);
+  const [calendar, setCalendar] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLButtonElement>(null);
   const face = useRef<HTMLSpanElement>(null);
@@ -45,7 +42,7 @@ export default function ShiftPicker({ date, shiftKey, live, shifts, onSelect, on
   const otherYear = date.slice(0, 4) !== live.date.slice(0, 4);
   // The list runs from today down to the day looked for; a very old one is
   // listed from just above itself.
-  const target = shown?.day ?? date;
+  const target = shown ?? date;
   const age = Math.round((Date.parse(live.date) - Date.parse(target)) / 86_400_000);
   const from = age > 400 ? addDaysISO(target, 5) : live.date;
   const count = age > 400 ? 30 : Math.max(30, age + 10);
@@ -83,23 +80,26 @@ export default function ShiftPicker({ date, shiftKey, live, shifts, onSelect, on
     };
   }, [open]);
 
-  // On opening: bring the selected day into view.
+  // Each time the list appears: the selected day is in view, or it scrolls to
+  // the one just chosen in the calendar.
   useLayoutEffect(() => {
-    if (!open || !list.current) return;
-    const day = list.current.querySelector<HTMLElement>('.sp-row.active')?.closest('section');
-    if (day) list.current.scrollTop = day.offsetTop;
-  }, [open]);
-
-  useLayoutEffect(() => {
-    const day = shown && list.current?.querySelector<HTMLElement>(`[data-day="${shown.day}"]`);
-    if (!day) return;
+    const box = list.current;
+    if (!open || calendar || !box) return;
+    if (!shown) {
+      const day = box.querySelector<HTMLElement>('.sp-row.active')?.closest('section');
+      if (day) box.scrollTop = day.offsetTop;
+      return;
+    }
+    const day = box.querySelector<HTMLElement>(`[data-day="${shown}"]`);
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    list.current?.scrollTo({ top: day.offsetTop, behavior: still ? 'auto' : 'smooth' });
-  }, [shown]);
+    if (day) box.scrollTo({ top: day.offsetTop, behavior: still ? 'auto' : 'smooth' });
+  }, [open, calendar, shown]);
 
-  // A closed menu forgets the day looked for.
+  // A closed menu forgets the day looked for, and reopens on the list.
   useEffect(() => {
-    if (!open) setShown(null);
+    if (open) return;
+    setShown(null);
+    setCalendar(false);
   }, [open]);
 
   // Native listener: React's wheel events can't stop the page from scrolling.
@@ -180,7 +180,7 @@ export default function ShiftPicker({ date, shiftKey, live, shifts, onSelect, on
           <span ref={face} className="sp-face">
             <span className={`sp-team team-${team}`}>{team}</span>
             <span className="sp-when">
-              <span className="sp-date">{format(date, otherYear ? { day: 'numeric', month: 'short', year: 'numeric' } : { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+              <span className="sp-date">{formatDay(date, otherYear ? { day: 'numeric', month: 'short', year: 'numeric' } : { weekday: 'short', day: 'numeric', month: 'short' })}</span>
               <span className="sp-shift">{label(shiftKey)}</span>
             </span>
           </span>
@@ -205,64 +205,60 @@ export default function ShiftPicker({ date, shiftKey, live, shifts, onSelect, on
 
       {open && (
         <div className="popover sp-menu" role="dialog" aria-label="Choisir un poste">
-          <div className="sp-list" ref={list}>
-            {menuDays(from, live, count).map((day) => (
-              <section key={day.date} data-day={day.date}>
-                <div className="sp-day">
-                  {format(day.date, { weekday: 'long', day: 'numeric', month: 'long', year: day.date.slice(0, 4) === live.date.slice(0, 4) ? undefined : 'numeric' })}
-                </div>
-                {day.keys.map((key) => {
-                  const poste = teamOn(day.date, key);
-                  const selected = day.date === date && key === shiftKey;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      className={`sp-row${selected ? ' active' : ''}`}
-                      data-date={day.date}
-                      data-poste={poste ?? undefined}
-                      aria-current={selected ? 'true' : undefined}
-                      onClick={() => pick(day.date, key)}
-                    >
-                      <span className="sp-row-name">{label(key)}</span>
-                      {day.date === live.date && key === live.shiftKey && (
-                        <span className="sp-tag">
-                          <LiveIcon size={14} />
-                          en cours
-                        </span>
-                      )}
-                      <span className={`sp-team team-${poste}`}>{poste}</span>
-                    </button>
-                  );
-                })}
-              </section>
-            ))}
-          </div>
-          {/* The device's own calendar, opened from anywhere on the row. */}
-          <label className="sp-pick">
-            <CalendarIcon />
-            Choisir une date
-            <input
-              type="date"
-              min="2020-01-01"
-              max={live.date}
-              onClick={(e) => {
-                try {
-                  e.currentTarget.showPicker();
-                } catch {
-                  // Older browsers open it on their own.
-                }
-              }}
-              // Uncontrolled: a year being typed passes through 0002, which must
-              // stay in the field. Emptied once taken, so the same day counts again.
-              onChange={(e) => {
-                const day = e.target.value;
-                if (day < e.target.min || day > live.date) return;
-                setShown({ day });
-                e.target.value = '';
+          {calendar ? (
+            <DateGrid
+              last={live.date}
+              selected={target}
+              onPick={(day) => {
+                setShown(day);
+                setCalendar(false);
               }}
             />
-          </label>
+          ) : (
+            <div className="sp-list" ref={list}>
+              {menuDays(from, live, count).map((day) => (
+                <section key={day.date} data-day={day.date}>
+                  <div className="sp-day">
+                    {formatDay(day.date, { weekday: 'long', day: 'numeric', month: 'long', year: day.date.slice(0, 4) === live.date.slice(0, 4) ? undefined : 'numeric' })}
+                  </div>
+                  {day.keys.map((key) => {
+                    const poste = teamOn(day.date, key);
+                    const selected = day.date === date && key === shiftKey;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        className={`sp-row${selected ? ' active' : ''}`}
+                        data-date={day.date}
+                        data-poste={poste ?? undefined}
+                        aria-current={selected ? 'true' : undefined}
+                        onClick={() => pick(day.date, key)}
+                      >
+                        <span className="sp-row-name">{label(key)}</span>
+                        {day.date === live.date && key === live.shiftKey && (
+                          <span className="sp-tag">
+                            <LiveIcon size={14} />
+                            en cours
+                          </span>
+                        )}
+                        <span className={`sp-team team-${poste}`}>{poste}</span>
+                      </button>
+                    );
+                  })}
+                </section>
+              ))}
+            </div>
+          )}
+          <button type="button" className="sp-pick" onClick={() => setCalendar((c) => !c)}>
+            {calendar ? (
+              'Retour à la liste'
+            ) : (
+              <>
+                <CalendarIcon />
+                Choisir une date
+              </>
+            )}
+          </button>
         </div>
       )}
     </div>

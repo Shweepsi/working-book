@@ -38,3 +38,27 @@ export function wheelGate(quietMs = 200): (time: number, delta: number) => boole
     return true;
   };
 }
+
+/** « Lundi 14 décembre », capitalised, from an ISO day. */
+export function formatDay(iso: string, options: Intl.DateTimeFormatOptions): string {
+  const text = new Date(`${iso}T00:00:00Z`).toLocaleDateString('fr-FR', { ...options, timeZone: 'UTC' });
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** The calendar's months from `first` (YYYY-MM) to the one of `last`, weeks
+ *  starting on Monday (`lead`: the blank cells before the 1st). The days stop
+ *  with the week of `last`: nothing below it could be picked. */
+export function calendarMonths(first: string, last: string): { month: string; lead: number; days: string[] }[] {
+  const weekday = (iso: string) => (new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7;
+  const end = addDays(last, 6 - weekday(last));
+  const months = [];
+  for (let start = `${first}-01`; start <= last; ) {
+    const month = start.slice(0, 7);
+    const days = [];
+    let day = start;
+    for (; day.startsWith(month) && day <= end; day = addDays(day, 1)) days.push(day);
+    months.push({ month, lead: weekday(start), days });
+    start = day;
+  }
+  return months;
+}

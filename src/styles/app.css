@@ -1502,15 +1502,32 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
   justify-content: center;
   gap: var(--space-4);
   height: 36px;
+  padding: 0;
+  border: 0;
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--ink) 6%, transparent);
+  font: inherit;
   font-size: var(--fs-md);
   font-weight: 500;
+  color: var(--ink);
   cursor: pointer;
 }
-.sp-pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+/* The calendar, in the list's place. The circle is drawn inside the cell, so it
+   stays round where the cell is taller than wide. */
+.sp-weekdays, .sp-dates { display: grid; grid-template-columns: repeat(7, 1fr); }
+.sp-weekdays { flex-shrink: 0; padding: var(--space-2) 0 var(--space-3); border-bottom: 1px solid var(--line-faint); font-size: var(--fs-2xs); color: var(--ink-soft); text-align: center; }
+.sp-months { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.sp-cell { display: flex; align-items: center; justify-content: center; height: 30px; padding: 0; border: 0; background: none; font: inherit; font-size: var(--fs-md); color: var(--ink); cursor: pointer; }
+.sp-cell span { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: var(--radius-pill); }
+.sp-cell:hover span { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.sp-cell[aria-current] span { background: color-mix(in srgb, var(--ink) 9%, transparent); font-weight: 600; }
+/* The running day wears the live button's colour. */
+.sp-cell.is-running span { box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--accent); font-weight: 600; }
+.sp-cell:disabled { color: var(--ink-faint); opacity: .5; cursor: default; }
+.sp-cell:disabled span { background: none; }
 @media (pointer: coarse) {
   .sp-row, .sp-pick { height: 44px; }
+  .sp-cell { height: 40px; }
 }
 @keyframes sp-open { from { opacity: 0; transform: translateY(-8px) scale(.96); } }
 @keyframes sp-ping { from { opacity: .3; transform: scale(.7); } }
