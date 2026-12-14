@@ -5,7 +5,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { addDaysISO, POSTES, shiftFor } from '../lib/shiftCalendar';
 import { menuDays, type DayShiftKey } from '../lib/shiftMenu';
-import { load, save } from '../lib/storage';
 import { CalendarIcon, LiveIcon } from './icons';
 
 interface ShiftPickerProps {
@@ -29,8 +28,8 @@ const format = (iso: string, options: Intl.DateTimeFormatOptions) => {
 export default function ShiftPicker({ date, shiftKey, live, shifts, onSelect, onStep, onLive }: ShiftPickerProps) {
   const [open, setOpen] = useState(false);
   const [ping, setPing] = useState(0);
-  // The capsule moves once, the first time: nothing else says it can be swiped.
-  const [isNew] = useState(() => !load('wb.shiftNudged', false));
+  // A day chosen in the calendar: the list scrolls to it.
+  const [shown, setShown] = useState<{ day: string } | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLButtonElement>(null);
   const face = useRef<HTMLSpanElement>(null);
@@ -45,10 +44,12 @@ export default function ShiftPicker({ date, shiftKey, live, shifts, onSelect, on
   const team = teamOn(date, shiftKey);
   const label = (key: DayShiftKey) => shifts.find((s) => s.key === key)?.label;
   const otherYear = date.slice(0, 4) !== live.date.slice(0, 4);
-  // An old or later day is listed from itself; a recent one from today.
-  const from = date > live.date || date < addDaysISO(live.date, -20) ? date : live.date;
-
-  useEffect(() => save('wb.shiftNudged', true), []);
+  // The list runs from today down to the day looked for; a very old one is
+  // listed from just above itself.
+  const target = shown?.day ?? date;
+  const age = Math.round((Date.parse(live.date) - Date.parse(target)) / 86_400_000);
+  const from = age > 400 ? addDaysISO(target, 5) : live.date;
+  const count = age > 400 ? 30 : Math.max(30, age + 10);
 
   // Back on the running shift: the waves ripple once.
   const wasAway = useRef(away);
@@ -85,19 +86,33 @@ export default function ShiftPicker({ date, shiftKey, live, shifts, onSelect, on
     if (day) list.current.scrollTop = day.offsetTop;
   }, [open]);
 
+  useLayoutEffect(() => {
+    const day = shown && list.current?.querySelector<HTMLElement>(`[data-day="${shown.day}"]`);
+    if (!day) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    list.current?.scrollTo({ top: day.offsetTop, behavior: still ? 'auto' : 'smooth' });
+  }, [shown]);
+
+  // A closed menu forgets the day looked for.
+  useEffect(() => {
+    if (!open) setShown(null);
+  }, [open]);
+
   // Native listener: React's wheel events can't stop the page from scrolling.
   useEffect(() => {
     const el = main.current;
     if (!el) return;
     let last = 0;
     const onWheel = (e: WheelEvent) => {
-      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+      const delta = sideways ? e.deltaX : e.deltaY;
       if (Math.abs(delta) < 4) return;
       e.preventDefault();
       // One notch or one flick is one shift.
       if (e.timeStamp - last < 400) return;
       last = e.timeStamp;
-      step.current(delta > 0 ? 1 : -1);
+      // Wheel up goes forward in time; a sideways flick follows the swipe.
+      step.current(delta > 0 === sideways ? 1 : -1);
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
@@ -156,10 +171,12 @@ export default function ShiftPicker({ date, shiftKey, live, shifts, onSelect, on
           aria-expanded={open}
           title="Choisir un poste (← → : poste voisin)"
         >
-          <span ref={face} className={`sp-face${isNew ? ' is-new' : ''}`}>
+          <span ref={face} className="sp-face">
             <span className={`sp-team team-${team}`}>{team}</span>
-            <span className="sp-date">{format(date, otherYear ? { day: 'numeric', month: 'short', year: 'numeric' } : { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-            <span className="sp-shift">{label(shiftKey)}</span>
+            <span className="sp-when">
+              <span className="sp-date">{format(date, otherYear ? { day: 'numeric', month: 'short', year: 'numeric' } : { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+              <span className="sp-shift">{label(shiftKey)}</span>
+            </span>
           </span>
         </button>
         <span className="sp-sep" aria-hidden="true" />
@@ -183,8 +200,8 @@ export default function ShiftPicker({ date, shiftKey, live, shifts, onSelect, on
       {open && (
         <div className="popover sp-menu" ref={menu} role="dialog" aria-label="Choisir un poste">
           <div className="sp-list" ref={list}>
-            {menuDays(from, live, 30).map((day) => (
-              <section key={day.date}>
+            {menuDays(from, live, count).map((day) => (
+              <section key={day.date} data-day={day.date}>
                 <div className="sp-day">
                   {format(day.date, { weekday: 'long', day: 'numeric', month: 'long', year: day.date.slice(0, 4) === live.date.slice(0, 4) ? undefined : 'numeric' })}
                 </div>
@@ -221,7 +238,9 @@ export default function ShiftPicker({ date, shiftKey, live, shifts, onSelect, on
             Choisir une date
             <input
               type="date"
-              value={date}
+              // Left empty, so that choosing the same day again still counts.
+              value=""
+              max={live.date}
               onClick={(e) => {
                 try {
                   e.currentTarget.showPicker();
@@ -230,7 +249,10 @@ export default function ShiftPicker({ date, shiftKey, live, shifts, onSelect, on
                 }
               }}
               // A year being typed passes through 0002; « Effacer » hands back ''.
-              onChange={(e) => e.target.value >= '2020' && pick(e.target.value, shiftKey)}
+              onChange={(e) => {
+                const day = e.target.value;
+                if (day >= '2020' && day <= live.date) setShown({ day });
+              }}
             />
           </label>
         </div>

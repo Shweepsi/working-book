@@ -5,6 +5,7 @@ import ProductionTest from './components/ProductionTest';
 import Schedules from './components/Schedules';
 import Settings from './components/Settings';
 import ShiftPicker from './components/ShiftPicker';
+import { isAfter } from './lib/shiftMenu';
 import Suivi from './components/Suivi';
 import { SYNC_ENABLED } from './lib/api';
 import { IS_DEV_BUILD, SHOWS_ADVANCED, SHOWS_SUIVI } from './lib/channel';
@@ -126,14 +127,18 @@ export default function App() {
     withViewTransition(() => setTabState(next), 'tab');
   };
 
-  const [date, setDate] = useState<string>(
-    () => load<string | null>('wb.date', null) || liveDateAndShift().date,
-  );
-  const [shiftKey, setShiftKey] = useState<LiveShiftKey>(() => {
+  // Where the app was left, never past the running shift.
+  const [initial] = useState(() => {
+    const running = liveDateAndShift();
     const persisted = load<string | null>('wb.shiftKey', null);
-    if (persisted && isLiveShiftKey(persisted)) return persisted;
-    return liveDateAndShift().shiftKey;
+    const left = {
+      date: load<string | null>('wb.date', null) || running.date,
+      shiftKey: persisted && isLiveShiftKey(persisted) ? persisted : running.shiftKey,
+    };
+    return isAfter(left, running) ? running : left;
   });
+  const [date, setDate] = useState<string>(initial.date);
+  const [shiftKey, setShiftKey] = useState<LiveShiftKey>(initial.shiftKey);
 
   const [theme, setTheme] = useState<Theme>(() => load<Theme>('wb.theme', 'light'));
   const [density, setDensity] = useState<Density>(() => load<Density>('wb.density', 'normal'));
@@ -340,8 +345,8 @@ export default function App() {
   function cycleShift(delta: 1 | -1) {
     const idx = SHIFT_TABS.findIndex((s) => s.key === shiftKey);
     if (idx < 0) return;
-    const next = (idx + delta + SHIFT_TABS.length) % SHIFT_TABS.length;
-    setShiftKey(SHIFT_TABS[next].key);
+    const next = SHIFT_TABS[(idx + delta + SHIFT_TABS.length) % SHIFT_TABS.length].key;
+    if (!isAfter({ date, shiftKey: next }, liveDateAndShift())) setShiftKey(next);
   }
 
   // Steps to the previous / next shift in time — so, poste by poste, since a
@@ -352,8 +357,13 @@ export default function App() {
     if (idx < 0) return;
     const next = idx + delta;
     const dayDelta = next < 0 ? -1 : next >= SHIFT_TABS.length ? 1 : 0;
-    if (dayDelta) setDate(addDaysISO(date, dayDelta));
-    setShiftKey(SHIFT_TABS[(next + SHIFT_TABS.length) % SHIFT_TABS.length].key);
+    const target = {
+      date: dayDelta ? addDaysISO(date, dayDelta) : date,
+      shiftKey: SHIFT_TABS[(next + SHIFT_TABS.length) % SHIFT_TABS.length].key,
+    };
+    if (isAfter(target, liveDateAndShift())) return;
+    setDate(target.date);
+    setShiftKey(target.shiftKey);
   }
 
   function cycleTab(delta: 1 | -1) {

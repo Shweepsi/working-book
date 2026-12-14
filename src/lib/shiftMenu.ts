@@ -10,8 +10,13 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
 
-/** Days newest first from `from`: the shifts up to the running one, and whole
- *  days when `from` is ahead of it. */
+/** Whether `a` comes later than `b`: nothing may go past the running shift. */
+export function isAfter(a: { date: string; shiftKey: DayShiftKey }, b: { date: string; shiftKey: DayShiftKey }): boolean {
+  return a.date > b.date || (a.date === b.date && ORDER.indexOf(a.shiftKey) > ORDER.indexOf(b.shiftKey));
+}
+
+/** Days newest first from `from` (the running shift's day or an earlier one),
+ *  with the shifts up to the running one. */
 export function menuDays(from: string, live: { date: string; shiftKey: DayShiftKey }, count: number): { date: string; keys: DayShiftKey[] }[] {
   return Array.from({ length: count }, (_, i) => {
     const date = addDays(from, -i);

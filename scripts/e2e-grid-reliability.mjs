@@ -3,7 +3,7 @@
 // refused edits are kept (not lost), and a batch whose answer was lost is not
 // written twice.
 //
-//   APP=https://feat-suivi-fiabilite.working-book.pages.dev/#grid DATE=2099-03-01 \
+//   APP=https://feat-suivi-fiabilite.working-book.pages.dev/#grid DATE=2001-03-01 \
 //   API=https://working-book-api-dev.<account>.workers.dev \
 //   PLAYWRIGHT_DIR=/path/containing/node_modules/ node scripts/e2e-grid-reliability.mjs
 //
@@ -14,7 +14,7 @@ const require = createRequire(process.env.PLAYWRIGHT_DIR ?? import.meta.url);
 const { chromium } = require('playwright');
 
 const APP = process.env.APP ?? 'http://localhost:5173/#grid';
-const DATE = process.env.DATE ?? '2099-03-01';
+const DATE = process.env.DATE ?? '2001-03-01';
 const API = process.env.API;
 if (!API) throw new Error('API= the Worker the app talks to');
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);

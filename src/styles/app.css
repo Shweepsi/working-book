@@ -77,12 +77,9 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
   color: var(--ink);
 }
 
-/* Selection in the header: a terracotta tint. The stroke thickens the label
-   without changing its width, so nothing beside it moves. */
 .tabs .tab.active {
-  background: color-mix(in srgb, var(--accent) 16%, var(--paper));
-  color: color-mix(in srgb, var(--accent) 65%, var(--ink));
-  -webkit-text-stroke: 0.3px currentColor;
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .shift-meta {
@@ -1388,7 +1385,7 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
 .sp-main {
   display: flex;
   align-items: center;
-  width: 240px;
+  width: 212px;
   height: 100%;
   padding: 0;
   border: 0;
@@ -1401,14 +1398,15 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
 }
 .sp-face {
   display: flex;
+  flex: 1;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-2);
   min-width: 0;
   white-space: nowrap;
   transition: transform 280ms cubic-bezier(.2, .8, .2, 1);
 }
 .sp-main.is-dragging .sp-face { transition: none; }
-.sp-face.is-new { animation: sp-nudge 700ms ease 500ms; }
+.sp-when { display: flex; flex: 1; align-items: baseline; justify-content: center; gap: var(--space-3); min-width: 0; }
 .sp-team {
   display: inline-flex;
   align-items: center;
@@ -1509,14 +1507,10 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
 @media (pointer: coarse) {
   .sp-row, .sp-pick { height: 44px; }
 }
-@media (max-width: 600px) {
-  .sp-main { width: 212px; }
-}
 @keyframes sp-open { from { opacity: 0; transform: translateY(-8px) scale(.96); } }
-@keyframes sp-nudge { 30% { transform: translateX(-9px); } 65% { transform: translateX(6px); } }
 @keyframes sp-ping { from { opacity: 0; transform: scale(.55); } }
 @media (prefers-reduced-motion: reduce) {
-  .sp-face, .sp-face.is-new, .sp-ping svg, .app-header .popover.sp-menu { animation: none; transition: none; }
+  .sp-face, .sp-ping svg, .app-header .popover.sp-menu { animation: none; transition: none; }
 }
 
 .rest-hint {
