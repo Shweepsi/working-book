@@ -98,3 +98,22 @@ test('a shift nobody opened wakes its readers once; a second page lost still wak
   assert.equal(await read(long, first, 'down'), 1);
   assert.equal(shiftCellsNow(long)?.size, 1);
 });
+
+// The Worker's copy can be 30 s old, and edits just typed may still be on their way: readers that
+// fall back on it as the Suivi tab is left would show figures from before them.
+test('the workbook leaving the screen hands its cells to its readers', async (t) => {
+  const { useShiftCells, shiftCellsNow, shiftReadStatus, sharedGrid } = await load();
+  t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+  const view = new Map<string, unknown>([['Suivi!C3', { v: { t: 'Number', v: 26 } }]]);
+  let visible = true;
+  Object.defineProperty(sharedGrid, 'isVisible', { get: () => visible });
+  sharedGrid.cells = () => view;
+  sharedGrid.getSnapshot = () => ({ status: 'ready', rev: 1 }) as ReturnType<typeof sharedGrid.getSnapshot>;
+  const p = { date: '2026-12-16', poste: 'B' };
+  assert.equal(useShiftCells(p)?.live, true);
+
+  visible = false;
+  sharedGrid.setVisible(false);
+  assert.deepEqual([...(shiftCellsNow(p) ?? [])], [...view]);
+  assert.deepEqual(shiftReadStatus(p), { status: 'ready', at: 1_000_000 });
+});
