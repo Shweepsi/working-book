@@ -9,6 +9,7 @@ import {
   ArrowRight,
   ArrowUp,
   Calculator,
+  Calendar,
   ChartColumn,
   Check,
   ChevronDown,
@@ -65,6 +66,7 @@ export const SettingsIcon = make(Settings);
 export const PrevIcon = make(ChevronLeft);
 export const NextIcon = make(ChevronRight);
 export const LiveIcon = make(Radio);
+export const CalendarIcon = make(Calendar);
 export const BackIcon = make(ArrowLeft);
 export const UpIcon = make(ArrowUp);
 export const DownIcon = make(ArrowDown);

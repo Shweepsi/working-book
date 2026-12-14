@@ -75,7 +75,7 @@ async function server(poste) {
 
 const A = await tablet('A');
 const B = await tablet('B');
-const poste = (await A.evaluate(() => document.querySelector('.shift-chip.active .shift-poste')?.textContent))?.trim();
+const poste = (await A.evaluate(() => document.querySelector('.sp-main .sp-team')?.textContent))?.trim();
 log('poste', poste, 'date', DATE);
 
 // 1. First edit on A goes through (frame focused on open).

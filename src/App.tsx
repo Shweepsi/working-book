@@ -57,7 +57,7 @@ const ALL_TABS: readonly TabDef[] = [
 
 const TABS = ALL_TABS.filter((t) => !t.preview || IS_DEV_BUILD || (SHOWS_SUIVI && t.key === 'grid'));
 
-// The date picker and the shift chips exist for the shift-scoped tabs. Once
+// The header's shift picker exists for the shift-scoped tabs. Once
 // those are filtered out they steer nothing on screen, so they go with them.
 const SHIFT_HEADER = TABS.some((t) => t.shiftScoped);
 
@@ -444,9 +444,11 @@ export default function App() {
             date={date}
             shiftKey={shiftKey}
             live={live}
-            shifts={SHIFT_TABS.map((t) => ({ ...t, poste: posteFor(dateObj, t.key) }))}
-            onDate={setDate}
-            onShift={setShiftKey}
+            shifts={SHIFT_TABS}
+            onSelect={(d, k) => {
+              setDate(d);
+              setShiftKey(k);
+            }}
             onStep={stepShift}
             onLive={jumpLive}
           />
