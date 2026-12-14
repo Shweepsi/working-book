@@ -52,7 +52,7 @@ export default function ShiftPicker<K extends ShiftKey>({ date, shiftKey, live, 
               <button
                 key={s.key}
                 type="button"
-                className={`shift-chip ${shiftKey === s.key ? 'active' : ''} ${isLive ? 'is-live' : ''}`}
+                className={`shift-chip ${shiftKey === s.key ? 'active' : ''} ${isLive ? 'is-live' : ''} shift-${s.key}`}
                 onClick={() => onShift(s.key)}
                 aria-pressed={shiftKey === s.key}
                 title={isLive ? `${s.label} · Poste ${s.poste} · en cours` : `${s.label} · Poste ${s.poste}`}

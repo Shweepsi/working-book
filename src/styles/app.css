@@ -77,11 +77,11 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
   color: var(--ink);
 }
 
-/* Selection in the header: a soft grey in every theme. The stroke thickens the
-   label without changing its width, so nothing beside it moves. */
+/* Selection in the header: a terracotta tint. The stroke thickens the label
+   without changing its width, so nothing beside it moves. */
 .tabs .tab.active {
-  background: color-mix(in srgb, var(--ink) 6%, var(--paper-2));
-  color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 16%, var(--paper));
+  color: color-mix(in srgb, var(--accent) 65%, var(--ink));
   -webkit-text-stroke: 0.3px currentColor;
 }
 
@@ -1443,6 +1443,11 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
 /* The hit area keeps the control's full height. */
 .shift-chip::before { content: ''; position: absolute; inset: -3px 0; }
 
+/* Each shift has its colour: on its number, and on the whole chip when selected. */
+.shift-chip.shift-M { --shift-bg: var(--shift-M-bg); --shift-fg: var(--shift-M-fg); }
+.shift-chip.shift-A { --shift-bg: var(--shift-A-bg); --shift-fg: var(--shift-A-fg); }
+.shift-chip.shift-N { --shift-bg: var(--shift-N-bg); --shift-fg: var(--shift-N-fg); }
+
 .shift-chip:hover { background: var(--paper-2); }
 
 .shift-chip .shift-name {
@@ -1455,19 +1460,15 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
   font-weight: 600;
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-sm);
-  background: var(--paper-2);
-  color: var(--ink-soft);
+  background: var(--shift-bg);
+  color: var(--shift-fg);
   letter-spacing: 0.04em;
 }
 
-/* Same selection as the tabs. */
-.shift-chip.active { background: color-mix(in srgb, var(--ink) 6%, var(--paper-2)); }
+.shift-chip.active { background: var(--shift-bg); color: var(--shift-fg); }
 .shift-chip.active .shift-name { -webkit-text-stroke: 0.3px currentColor; }
 
-.shift-chip.active .shift-poste {
-  background: var(--paper);
-  color: var(--ink);
-}
+.shift-chip.active .shift-poste { background: var(--paper); }
 
 /* Live: lit while the shift on screen is the one running, a plain dark
    button back to it otherwise. */
