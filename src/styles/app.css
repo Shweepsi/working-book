@@ -1460,7 +1460,8 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
   min-width: 0;
   max-height: min(480px, calc(100dvh - 140px));
   padding: var(--space-4);
-  gap: var(--space-4);
+  /* The list runs right down to the date button. */
+  gap: 0;
   transform-origin: 50% 0;
   animation: sp-open 220ms cubic-bezier(.2, .8, .2, 1);
 }
