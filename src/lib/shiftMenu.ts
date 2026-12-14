@@ -1,4 +1,4 @@
-// The shifts the header's menu lists (components/ShiftPicker.tsx).
+// The header's shift picker without its UI (components/ShiftPicker.tsx).
 
 import type { ShiftKey } from '../types';
 
@@ -23,4 +23,18 @@ export function menuDays(from: string, live: { date: string; shiftKey: DayShiftK
     const upTo = date === live.date ? ORDER.indexOf(live.shiftKey) + 1 : ORDER.length;
     return { date, keys: ORDER.slice(0, upTo).reverse() };
   });
+}
+
+/** One wheel notch or one trackpad flick is one step: the first event of a
+ *  burst that moves enough counts, the momentum behind it does not. */
+export function wheelGate(quietMs = 200): (time: number, delta: number) => boolean {
+  let last = -Infinity;
+  let done = false;
+  return (time, delta) => {
+    if (time - last > quietMs) done = false;
+    last = time;
+    if (done || Math.abs(delta) < 4) return false;
+    done = true;
+    return true;
+  };
 }

@@ -342,11 +342,13 @@ export default function App() {
     setShiftKey(liveShift);
   }
 
+  // Round the day's shifts, leaving out those still to come.
   function cycleShift(delta: 1 | -1) {
-    const idx = SHIFT_TABS.findIndex((s) => s.key === shiftKey);
+    const running = liveDateAndShift();
+    const open = SHIFT_TABS.filter((s) => !isAfter({ date, shiftKey: s.key }, running));
+    const idx = open.findIndex((s) => s.key === shiftKey);
     if (idx < 0) return;
-    const next = SHIFT_TABS[(idx + delta + SHIFT_TABS.length) % SHIFT_TABS.length].key;
-    if (!isAfter({ date, shiftKey: next }, liveDateAndShift())) setShiftKey(next);
+    setShiftKey(open[(idx + delta + open.length) % open.length].key);
   }
 
   // Steps to the previous / next shift in time — so, poste by poste, since a
@@ -361,7 +363,8 @@ export default function App() {
       date: dayDelta ? addDaysISO(date, dayDelta) : date,
       shiftKey: SHIFT_TABS[(next + SHIFT_TABS.length) % SHIFT_TABS.length].key,
     };
-    if (isAfter(target, liveDateAndShift())) return;
+    // Only forward is capped: from a later shift, one can always go back.
+    if (delta > 0 && isAfter(target, liveDateAndShift())) return;
     setDate(target.date);
     setShiftKey(target.shiftKey);
   }

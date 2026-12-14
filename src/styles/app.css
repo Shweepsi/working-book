@@ -1386,7 +1386,9 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
   display: flex;
   align-items: center;
   width: 184px;
-  height: 100%;
+  /* The whole height of the capsule takes the tap. */
+  height: var(--d-ctl-h);
+  margin-block: -3px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-pill);

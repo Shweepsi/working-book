@@ -4,7 +4,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { addDaysISO, POSTES, shiftFor } from '../lib/shiftCalendar';
-import { menuDays, type DayShiftKey } from '../lib/shiftMenu';
+import { menuDays, wheelGate, type DayShiftKey } from '../lib/shiftMenu';
 import { CalendarIcon, LiveIcon } from './icons';
 
 interface ShiftPickerProps {
@@ -67,9 +67,17 @@ export default function ShiftPicker({ date, shiftKey, live, shifts, onSelect, on
       setOpen(false);
       main.current?.focus();
     };
+    // A tap in the Suivi frame never reaches this document: the window only
+    // loses focus to it.
+    const onBlur = () =>
+      setTimeout(() => {
+        if (document.activeElement instanceof HTMLIFrameElement) setOpen(false);
+      });
     document.addEventListener('mousedown', onDoc);
     document.addEventListener('keydown', onKey);
+    window.addEventListener('blur', onBlur);
     return () => {
+      window.removeEventListener('blur', onBlur);
       document.removeEventListener('mousedown', onDoc);
       document.removeEventListener('keydown', onKey);
     };
@@ -98,15 +106,14 @@ export default function ShiftPicker({ date, shiftKey, live, shifts, onSelect, on
   useEffect(() => {
     const el = main.current;
     if (!el) return;
-    let last = 0;
+    const gate = wheelGate();
     const onWheel = (e: WheelEvent) => {
+      // Ctrl + wheel and pinches zoom the page.
+      if (e.ctrlKey || e.metaKey) return;
+      e.preventDefault();
       const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
       const delta = sideways ? e.deltaX : e.deltaY;
-      if (Math.abs(delta) < 4) return;
-      e.preventDefault();
-      // One notch or one flick is one shift.
-      if (e.timeStamp - last < 400) return;
-      last = e.timeStamp;
+      if (!gate(e.timeStamp, delta)) return;
       // Wheel up goes forward in time; a sideways flick follows the swipe.
       step.current(delta > 0 === sideways ? 1 : -1);
     };
@@ -156,10 +163,11 @@ export default function ShiftPicker({ date, shiftKey, live, shifts, onSelect, on
           type="button"
           ref={main}
           className="sp-main"
-          onClick={() => {
-            // The click that ends a swipe is not a tap.
-            if (swiped.current) swiped.current = false;
-            else setOpen((o) => !o);
+          onClick={(e) => {
+            // The click that ends a swipe is not a tap; a key press (detail 0) is.
+            const endsSwipe = swiped.current && e.detail > 0;
+            swiped.current = false;
+            if (!endsSwipe) setOpen((o) => !o);
           }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -236,8 +244,7 @@ export default function ShiftPicker({ date, shiftKey, live, shifts, onSelect, on
             Choisir une date
             <input
               type="date"
-              // Left empty, so that choosing the same day again still counts.
-              value=""
+              min="2020-01-01"
               max={live.date}
               onClick={(e) => {
                 try {
@@ -246,10 +253,13 @@ export default function ShiftPicker({ date, shiftKey, live, shifts, onSelect, on
                   // Older browsers open it on their own.
                 }
               }}
-              // A year being typed passes through 0002; « Effacer » hands back ''.
+              // Uncontrolled: a year being typed passes through 0002, which must
+              // stay in the field. Emptied once taken, so the same day counts again.
               onChange={(e) => {
                 const day = e.target.value;
-                if (day >= '2020' && day <= live.date) setShown({ day });
+                if (day < e.target.min || day > live.date) return;
+                setShown({ day });
+                e.target.value = '';
               }}
             />
           </label>
