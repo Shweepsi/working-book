@@ -1265,15 +1265,6 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
   .tabs { padding: 2px; }
   .tabs .tab { padding: 6px 12px; font-size: var(--fs-md); min-height: 34px; }
 
-  .date-nav { gap: 0; padding: 2px; }
-  .date-nav .icon { width: 32px; height: 32px; min-height: 32px; }
-  .date-nav .date-input { font-size: var(--fs-sm); padding: 4px 6px; min-height: 30px; }
-  .date-nav .live-btn { padding: 0 10px; font-size: var(--fs-sm); min-height: 30px; }
-
-  .shift-switch { gap: 4px; }
-  .shift-chip { padding: 4px 6px 4px 10px; gap: 6px; font-size: var(--fs-sm); min-height: 32px; }
-  .shift-chip .shift-poste { padding: 1px 6px; font-size: 10px; }
-
   .type-strip {
     margin: 0 -14px 14px;
     padding: 4px 14px 10px;
@@ -1379,121 +1370,170 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
   .sheet-head { margin-bottom: 10px; }
 }
 
-/* Date nav */
-.date-nav {
-  display: inline-flex;
+/* The shift picker: one capsule (team, day, shift, then the live button) and
+   the menu of the last shifts under it. */
+.sp { position: relative; }
+.sp-bar {
+  display: flex;
   align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1);
+  height: var(--d-ctl-h);
+  padding: 2px;
   border: 1px solid var(--line-soft);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-pill);
   background: var(--paper);
 }
-.date-nav .icon {
-  width: 28px;
-  height: 28px;
-  min-height: 28px;
-  font-size: var(--fs-2xl);
-}
-.date-nav .date-input {
+.sp-main {
+  display: flex;
+  align-items: center;
+  width: 184px;
+  /* The whole height of the capsule takes the tap. */
+  height: var(--d-ctl-h);
+  margin-block: -3px;
+  padding: 0;
   border: 0;
-  background: transparent;
+  border-radius: var(--radius-pill);
+  background: none;
   font: inherit;
-  font-size: var(--fs-md);
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
   color: var(--ink);
-  padding: var(--space-2) var(--space-3);
-  outline: 0;
-  min-height: 28px;
+  cursor: pointer;
+  touch-action: pan-y;
+  /* The dragged content never leaves the capsule. */
+  overflow: hidden;
 }
-.date-nav .live-btn {
-  margin-left: 2px;
-}
-.date-nav .live-btn:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-.date-nav .live-btn:disabled:hover {
-  background: transparent;
-}
-
-/* Shift switch — Matin / Après-Midi / Nuit */
-.shift-switch {
-  display: inline-flex;
+.sp-face {
+  display: flex;
+  flex: 1;
   align-items: center;
   gap: var(--space-2);
+  min-width: 0;
+  white-space: nowrap;
+  transition: transform 280ms cubic-bezier(.2, .8, .2, 1);
 }
-
-.shift-chip {
+.sp-main.is-dragging .sp-face { transition: none; }
+.sp-when { display: flex; flex: 1; align-items: baseline; justify-content: center; gap: var(--space-3); min-width: 0; }
+.sp-team {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-6);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-md);
-  background: var(--paper);
-  font-size: var(--fs-md);
-  cursor: pointer;
-  color: var(--ink);
-  min-height: 30px;
-  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
-}
-
-.shift-chip:hover { border-color: var(--line); }
-
-.shift-chip .shift-name {
-  font-weight: 500;
-}
-
-.shift-chip .shift-poste {
-  font-size: var(--fs-2xs);
-  font-family: var(--font-mono);
-  font-weight: 600;
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-sm);
-  background: var(--paper-2);
-  color: var(--ink-soft);
-  letter-spacing: 0.04em;
-}
-
-.shift-chip.active {
-  background: var(--ink);
-  color: var(--paper);
-  border-color: var(--ink);
-}
-
-.shift-chip.active .shift-poste {
-  background: var(--paper);
-  color: var(--ink);
-}
-
-/* Subtle code-tinted left edge per shift type */
-.shift-chip.shift-M { box-shadow: inset 3px 0 0 var(--hl-yellow); }
-.shift-chip.shift-A { box-shadow: inset 3px 0 0 var(--hl-blue); }
-.shift-chip.shift-N { box-shadow: inset 3px 0 0 var(--ink-soft); }
-
-.shift-chip.active.shift-M { box-shadow: inset 3px 0 0 var(--flag-sched-bd); }
-.shift-chip.active.shift-A { box-shadow: inset 3px 0 0 var(--flag-note-bd); }
-.shift-chip.active.shift-N { box-shadow: inset 3px 0 0 var(--paper); }
-
-/* Live dot — current real-time shift on today's date */
-.shift-chip .live-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
-  animation: live-pulse 2.4s ease-in-out infinite;
+  justify-content: center;
   flex-shrink: 0;
+  width: calc(var(--d-ctl-h) - 6px);
+  height: calc(var(--d-ctl-h) - 6px);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  background: var(--team-bg, var(--paper-2));
+  color: var(--team-fg, var(--ink-soft));
+  transition: background-color 220ms ease, color 220ms ease;
 }
-.shift-chip.active .live-dot {
-  background: var(--paper);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--paper) 28%, transparent);
+.sp-team.team-A { --team-bg: var(--team-A-bg); --team-fg: var(--team-A-fg); }
+.sp-team.team-B { --team-bg: var(--team-B-bg); --team-fg: var(--team-B-fg); }
+.sp-team.team-C { --team-bg: var(--team-C-bg); --team-fg: var(--team-C-fg); }
+.sp-team.team-D { --team-bg: var(--team-D-bg); --team-fg: var(--team-D-fg); }
+.sp-date { font-size: var(--fs-base); font-weight: 600; }
+.sp-shift { overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-md); color: var(--ink-soft); }
+.sp-sep { width: 1px; height: 60%; margin: 0 var(--space-3) 0 var(--space-2); background: var(--line-faint); }
+/* Live: lit while the shift on screen is the one running, a plain button back
+   to it otherwise. */
+.sp-live {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: calc(var(--d-ctl-h) - 6px);
+  height: calc(var(--d-ctl-h) - 6px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--accent) 14%, var(--paper));
+  color: var(--accent);
+  cursor: default;
+  transition: background-color 200ms ease, color 200ms ease, transform 120ms ease;
 }
-@keyframes live-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.55; }
+.sp-live::after { content: ''; position: absolute; inset: -5px; }
+.sp-live span { display: inline-flex; }
+.sp-live.is-away { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); cursor: pointer; }
+.sp-row, .sp-pick { transition: transform 120ms ease; }
+.sp-live:active, .sp-row:active, .sp-pick:active { transform: scale(.97); }
+.sp-ping svg { animation: sp-ping 450ms ease-out; }
+
+/* As wide as the button it drops from. */
+.app-header .popover.sp-menu {
+  left: 0;
+  right: 0;
+  min-width: 0;
+  max-height: min(480px, calc(100dvh - 140px));
+  padding: var(--space-4);
+  /* The list runs right down to the date button. */
+  gap: 0;
+  transform-origin: 50% 0;
+  animation: sp-open 220ms cubic-bezier(.2, .8, .2, 1);
+}
+.sp-list { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.sp-list section + section { border-top: 1px solid var(--line-faint); }
+.sp-day { padding: 10px 8px 4px; font-size: var(--fs-base); font-weight: 600; color: var(--ink); }
+.sp-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  height: 30px;
+  padding: 0 10px 0 18px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  font: inherit;
+  font-size: var(--fs-md);
+  color: var(--ink-soft);
+  text-align: left;
+  cursor: pointer;
+}
+.sp-row-name { flex: 1; }
+.sp-row:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.sp-row.active { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); font-weight: 500; }
+.sp-row .sp-team { width: 22px; height: 17px; font-size: var(--fs-2xs); }
+.sp-tag { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-2xs); font-weight: 400; color: var(--ink-soft); }
+.sp-pick {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+}
+/* The calendar, in the list's place. The circle is drawn inside the cell, so it
+   stays round where the cell is taller than wide. */
+.sp-weekdays, .sp-dates { display: grid; grid-template-columns: repeat(7, 1fr); }
+.sp-weekdays { flex-shrink: 0; padding: var(--space-2) 0 var(--space-3); border-bottom: 1px solid var(--line-faint); font-size: var(--fs-2xs); color: var(--ink-soft); text-align: center; }
+.sp-months { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.sp-cell { display: flex; align-items: center; justify-content: center; height: 30px; padding: 0; border: 0; background: none; font: inherit; font-size: var(--fs-md); color: var(--ink); cursor: pointer; }
+.sp-cell span { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: var(--radius-pill); }
+.sp-cell:hover span { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.sp-cell[aria-current] span { background: color-mix(in srgb, var(--ink) 9%, transparent); font-weight: 600; }
+/* The running day wears the live button's colour. */
+.sp-cell.is-running span { box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--accent); font-weight: 600; }
+.sp-cell:disabled { color: var(--ink-faint); opacity: .5; cursor: default; }
+.sp-cell:disabled span { background: none; }
+@media (pointer: coarse) {
+  .sp-row, .sp-pick { height: 44px; }
+  .sp-cell { height: 40px; }
+}
+@keyframes sp-open { from { opacity: 0; transform: translateY(-8px) scale(.96); } }
+@keyframes sp-ping { from { opacity: .3; transform: scale(.7); } }
+@media (prefers-reduced-motion: reduce) {
+  .sp-face, .sp-team, .sp-live, .sp-row, .sp-pick, .sp-ping svg, .app-header .popover.sp-menu { animation: none; transition: none; }
+  .sp-live:active, .sp-row:active, .sp-pick:active { transform: none; }
 }
 
 .rest-hint {
@@ -2143,23 +2183,8 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
 }
 
 /* Shift switch chip */
-:root[data-density='compact'] .shift-chip {
-  padding: 3px 4px 3px 9px; font-size: var(--fs-sm); min-height: 24px;
-}
-:root[data-density='compact'] .shift-chip .shift-poste {
-  padding: 1px 5px; font-size: calc(var(--fs-2xs) - 0.5px);
-}
-:root[data-density='advanced'] .shift-chip {
-  padding: 5px 7px 5px 14px; font-size: calc(var(--fs-md) + 0.5px); min-height: 32px;
-}
 
 /* Date nav */
-:root[data-density='compact'] .date-nav .date-input {
-  font-size: var(--fs-sm); min-height: 22px; padding: 2px 4px;
-}
-:root[data-density='compact'] .date-nav .icon { width: 24px; height: 24px; min-height: 24px; font-size: var(--fs-lg); }
-:root[data-density='advanced'] .date-nav .date-input { font-size: var(--fs-base); min-height: 30px; }
-:root[data-density='advanced'] .date-nav .icon { width: 32px; height: 32px; min-height: 32px; font-size: 17px; }
 
 /* Settings gear / help-trigger size */
 :root[data-density='compact'] .btn.gear { width: 26px; height: 26px; min-height: 26px; font-size: var(--fs-base); }
@@ -5959,7 +5984,7 @@ button.as-row:focus-visible {
 }
 
 /* One height for every control of the header and the input pages' fields
-   (tabs, date, shifts, tool buttons; Loading and Unloading): 30px, 26 in
+   (tabs, shift picker, tool buttons; Loading and Unloading): 30px, 26 in
    Compact, 34 in Avancé. After the density rules, which it overrides. */
 :root,
 :root[data-density='normal'] { --d-ctl-h: 30px; }
@@ -5967,11 +5992,6 @@ button.as-row:focus-visible {
 :root[data-density='advanced'] { --d-ctl-h: 34px; }
 :root .app-header .tabs { height: var(--d-ctl-h); padding: 2px; align-items: stretch; }
 :root .app-header .tabs .tab { min-height: 0; padding-top: 0; padding-bottom: 0; display: inline-flex; align-items: center; }
-:root .app-header .date-nav { height: var(--d-ctl-h); padding: 2px; }
-:root .app-header .date-nav .icon { width: calc(var(--d-ctl-h) - 6px); height: calc(var(--d-ctl-h) - 6px); min-height: 0; }
-:root .app-header .date-nav .date-input { height: 100%; min-height: 0; padding-top: 0; padding-bottom: 0; }
-:root .app-header .date-nav .live-btn { height: calc(var(--d-ctl-h) - 6px); min-height: 0; }
-:root .app-header .shift-chip { height: var(--d-ctl-h); min-height: 0; padding-top: 0; padding-bottom: 0; }
 .btn.gear { position: relative; }
 :root .app-header .hdr-tools .btn.icon,
 :root .app-header .hdr-tools .btn.gear { width: var(--d-ctl-h); height: var(--d-ctl-h); min-height: 0; }
@@ -6163,7 +6183,7 @@ button.as-row:focus-visible {
   :root:not(.is-print-preview) :is(
     .btn, .btn.icon, .btn.mini, .btn.gear, .evt .row-actions .btn.ghost.icon,
     .tabs, .tabs .tab, .seg, .seg button, .ln-seg,
-    .shift-chip, .date-nav, .now-btn, .mep-toggle, .fab-type-btn,
+    .now-btn, .mep-toggle, .fab-type-btn,
     .toast-undo, .hdr-back
   ) {
     border-radius: var(--radius-pill);
@@ -6300,8 +6320,7 @@ button.as-row:focus-visible {
   :root:not(.is-print-preview) :is(
     .sch-mto,
     .sch-stat-tile-input .sch-stat-tile-value,
-    .evt-other-tag,
-    .shift-chip .shift-poste
+    .evt-other-tag
   ) {
     border-radius: var(--radius-pill);
   }

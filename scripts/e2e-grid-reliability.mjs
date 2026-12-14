@@ -3,7 +3,7 @@
 // refused edits are kept (not lost), and a batch whose answer was lost is not
 // written twice.
 //
-//   APP=https://feat-suivi-fiabilite.working-book.pages.dev/#grid DATE=2099-03-01 \
+//   APP=https://feat-suivi-fiabilite.working-book.pages.dev/#grid DATE=2001-03-01 \
 //   API=https://working-book-api-dev.<account>.workers.dev \
 //   PLAYWRIGHT_DIR=/path/containing/node_modules/ node scripts/e2e-grid-reliability.mjs
 //
@@ -14,7 +14,7 @@ const require = createRequire(process.env.PLAYWRIGHT_DIR ?? import.meta.url);
 const { chromium } = require('playwright');
 
 const APP = process.env.APP ?? 'http://localhost:5173/#grid';
-const DATE = process.env.DATE ?? '2099-03-01';
+const DATE = process.env.DATE ?? '2001-03-01';
 const API = process.env.API;
 if (!API) throw new Error('API= the Worker the app talks to');
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
@@ -52,7 +52,7 @@ async function waitOpened(page, n = 1, tries = 90) {
   return false;
 }
 
-const poste = (page) => page.evaluate(() => document.querySelector('.shift-chip.active .shift-poste')?.textContent?.trim());
+const poste = (page) => page.evaluate(() => document.querySelector('.sp-main .sp-team')?.textContent?.trim());
 const storage = (page, prefix) => page.evaluate((p) => Object.keys(localStorage).filter((k) => k.startsWith(p)), prefix);
 
 async function typeAt(page, col, row, text) {
@@ -74,6 +74,20 @@ async function doc(p) {
 const text = (page, sel) => page.locator(sel).first().innerText().catch(() => null);
 const visible = (page, sel) => page.locator(sel).first().isVisible().catch(() => false);
 
+// The menu's rows of DATE; opening and closing it leaves the shift as it is.
+async function rows(page) {
+  await page.locator('.sp-main').click();
+  return page.locator(`.sp-row[data-date="${DATE}"]`);
+}
+async function postesOfTheDay(page) {
+  const found = await (await rows(page)).evaluateAll((all) => all.map((r) => r.dataset.poste));
+  await page.keyboard.press('Escape');
+  return found;
+}
+async function pick(page, p) {
+  await (await rows(page)).and(page.locator(`[data-poste="${p}"]`)).click();
+}
+
 // ---- 1. the day's other postes are read ahead, and open offline ------------
 // Another tablet opens the neighbour first, so that it exists on the Worker.
 const first = await tablet('M');
@@ -81,7 +95,6 @@ const pM = await poste(first.page);
 log('first tablet: poste', pM, 'date', DATE);
 await first.ctx.close();
 
-// Which shift chips exist: the ones other than M.
 const t = await tablet('A');
 const pA = await poste(t.page);
 log('tablet: poste', pA);
@@ -91,15 +104,7 @@ log('snapshots kept:', snaps.join(', '));
 check(snaps.some((k) => k.endsWith(`${DATE}.${pM}`)), `the neighbour ${pM} was read ahead (snapshot kept)`);
 
 await t.ctx.setOffline(true);
-await t.page.locator('.shift-chip', { hasText: new RegExp(`^\\s*\\S*\\s*${pM}\\b`) }).first().click().catch(() => {});
-// Fallback: any chip that is not the active one and whose poste is pM.
-const chips = await t.page.locator('.shift-chip').all();
-for (const c of chips) {
-  if ((await c.locator('.shift-poste').innerText().catch(() => '')).trim() === pM) {
-    await c.click();
-    break;
-  }
-}
+await pick(t.page, pM);
 await sleep(4000);
 const nowPoste = await poste(t.page);
 check(nowPoste === pM, `switched to poste ${pM} offline (now ${nowPoste})`);
@@ -107,9 +112,8 @@ check(!(await visible(t.page, '.gc-blocked')), 'a read-ahead poste opens offline
 check(/Hors ligne/.test((await text(t.page, '.gc-status')) ?? ''), 'the bar says « Hors ligne » over the open workbook');
 
 // ---- 2. a poste nobody opened can't open offline: it says so ---------------
-const others = [];
-for (const c of await t.page.locator('.shift-chip').all()) others.push((await c.locator('.shift-poste').innerText().catch(() => '')).trim());
-log('chips:', others.join(','));
+const others = await postesOfTheDay(t.page);
+log('postes of the day:', others.join(','));
 // One nobody opened: the Worker still has no template for it (a peek doesn't start it).
 let unopened;
 for (const p of others) {
@@ -121,12 +125,7 @@ for (const p of others) {
   }
 }
 if (unopened) {
-  for (const c of await t.page.locator('.shift-chip').all()) {
-    if ((await c.locator('.shift-poste').innerText().catch(() => '')).trim() === unopened) {
-      await c.click();
-      break;
-    }
-  }
+  await pick(t.page, unopened);
   await sleep(3000);
   check(await visible(t.page, '.gc-blocked'), `poste ${unopened} (never opened): the blocking message shows`);
   const inert = await t.page.evaluate(() => document.querySelector('.gc iframe')?.inert ?? null);

@@ -4,6 +4,8 @@ import Logbook from './components/Logbook';
 import ProductionTest from './components/ProductionTest';
 import Schedules from './components/Schedules';
 import Settings from './components/Settings';
+import ShiftPicker from './components/ShiftPicker';
+import { isAfter } from './lib/shiftMenu';
 import Suivi from './components/Suivi';
 import { SYNC_ENABLED } from './lib/api';
 import { IS_DEV_BUILD, SHOWS_ADVANCED, SHOWS_SUIVI } from './lib/channel';
@@ -56,13 +58,13 @@ const ALL_TABS: readonly TabDef[] = [
 
 const TABS = ALL_TABS.filter((t) => !t.preview || IS_DEV_BUILD || (SHOWS_SUIVI && t.key === 'grid'));
 
-// The date picker and the shift chips exist for the shift-scoped tabs. Once
+// The header's shift picker exists for the shift-scoped tabs. Once
 // those are filtered out they steer nothing on screen, so they go with them.
 const SHIFT_HEADER = TABS.some((t) => t.shiftScoped);
 
 const SHIFT_TABS = [
   { key: 'M', label: 'Matin' },
-  { key: 'A', label: 'Après-Midi' },
+  { key: 'A', label: 'Aprèm' },
   { key: 'N', label: 'Nuit' },
 ] as const satisfies readonly { key: Exclude<ShiftKey, 'R'>; label: string }[];
 
@@ -125,14 +127,18 @@ export default function App() {
     withViewTransition(() => setTabState(next), 'tab');
   };
 
-  const [date, setDate] = useState<string>(
-    () => load<string | null>('wb.date', null) || liveDateAndShift().date,
-  );
-  const [shiftKey, setShiftKey] = useState<LiveShiftKey>(() => {
+  // Where the app was left, never past the running shift.
+  const [initial] = useState(() => {
+    const running = liveDateAndShift();
     const persisted = load<string | null>('wb.shiftKey', null);
-    if (persisted && isLiveShiftKey(persisted)) return persisted;
-    return liveDateAndShift().shiftKey;
+    const left = {
+      date: load<string | null>('wb.date', null) || running.date,
+      shiftKey: persisted && isLiveShiftKey(persisted) ? persisted : running.shiftKey,
+    };
+    return isAfter(left, running) ? running : left;
   });
+  const [date, setDate] = useState<string>(initial.date);
+  const [shiftKey, setShiftKey] = useState<LiveShiftKey>(initial.shiftKey);
 
   const [theme, setTheme] = useState<Theme>(() => load<Theme>('wb.theme', 'light'));
   const [density, setDensity] = useState<Density>(() => load<Density>('wb.density', 'normal'));
@@ -336,11 +342,13 @@ export default function App() {
     setShiftKey(liveShift);
   }
 
+  // Round the day's shifts, leaving out those still to come.
   function cycleShift(delta: 1 | -1) {
-    const idx = SHIFT_TABS.findIndex((s) => s.key === shiftKey);
+    const running = liveDateAndShift();
+    const open = SHIFT_TABS.filter((s) => !isAfter({ date, shiftKey: s.key }, running));
+    const idx = open.findIndex((s) => s.key === shiftKey);
     if (idx < 0) return;
-    const next = (idx + delta + SHIFT_TABS.length) % SHIFT_TABS.length;
-    setShiftKey(SHIFT_TABS[next].key);
+    setShiftKey(open[(idx + delta + open.length) % open.length].key);
   }
 
   // Steps to the previous / next shift in time — so, poste by poste, since a
@@ -351,8 +359,14 @@ export default function App() {
     if (idx < 0) return;
     const next = idx + delta;
     const dayDelta = next < 0 ? -1 : next >= SHIFT_TABS.length ? 1 : 0;
-    if (dayDelta) setDate(addDaysISO(date, dayDelta));
-    setShiftKey(SHIFT_TABS[(next + SHIFT_TABS.length) % SHIFT_TABS.length].key);
+    const target = {
+      date: dayDelta ? addDaysISO(date, dayDelta) : date,
+      shiftKey: SHIFT_TABS[(next + SHIFT_TABS.length) % SHIFT_TABS.length].key,
+    };
+    // Only forward is capped: from a later shift, one can always go back.
+    if (delta > 0 && isAfter(target, liveDateAndShift())) return;
+    setDate(target.date);
+    setShiftKey(target.shiftKey);
   }
 
   function cycleTab(delta: 1 | -1) {
@@ -439,63 +453,18 @@ export default function App() {
         )}
 
         {SHIFT_HEADER && (
-          <>
-            <div className="date-nav" role="group" aria-label="Date">
-              <button
-                type="button"
-                className="btn ghost icon"
-                onClick={() => stepShift(-1)}
-                aria-label="Poste précédent"
-                title="Poste précédent"
-              >
-                <PrevIcon />
-              </button>
-              <input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="date-input"
-              />
-              <button
-                type="button"
-                className="btn ghost icon"
-                onClick={() => stepShift(+1)}
-                aria-label="Poste suivant"
-                title="Poste suivant"
-              >
-                <NextIcon />
-              </button>
-              <button
-                type="button"
-                className="btn ghost mini live-btn"
-                onClick={jumpLive}
-                disabled={onLiveShift}
-                title={onLiveShift ? 'Déjà sur le shift en cours' : 'Aller au shift en cours'}
-              >
-                Live
-              </button>
-            </div>
-
-            <div className="shift-switch" role="group" aria-label="Shift">
-              {SHIFT_TABS.map((s) => {
-                const p = posteFor(dateObj, s.key);
-                const isLive = date === live.date && live.shiftKey === s.key;
-                return (
-                  <button
-                    key={s.key}
-                    type="button"
-                    className={`shift-chip ${shiftKey === s.key ? 'active' : ''} ${isLive ? 'is-live' : ''} shift-${s.key}`}
-                    onClick={() => setShiftKey(s.key)}
-                    title={isLive ? `${s.label} · Poste ${p} · en cours` : `${s.label} · Poste ${p}`}
-                  >
-                    {isLive && <span className="live-dot" aria-hidden="true" />}
-                    <span className="shift-name">{s.label}</span>
-                    <span className="shift-poste">{p}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </>
+          <ShiftPicker
+            date={date}
+            shiftKey={shiftKey}
+            live={live}
+            shifts={SHIFT_TABS}
+            onSelect={(d, k) => {
+              setDate(d);
+              setShiftKey(k);
+            }}
+            onStep={stepShift}
+            onLive={jumpLive}
+          />
         )}
 
         {toolsMenu ? (
