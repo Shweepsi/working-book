@@ -77,9 +77,12 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
   color: var(--ink);
 }
 
+/* Selection in the header: a soft grey in every theme. The stroke thickens the
+   label without changing its width, so nothing beside it moves. */
 .tabs .tab.active {
-  background: var(--ink);
-  color: var(--paper);
+  background: color-mix(in srgb, var(--ink) 6%, var(--paper-2));
+  color: var(--ink);
+  -webkit-text-stroke: 0.3px currentColor;
 }
 
 .shift-meta {
@@ -1444,7 +1447,6 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
 .shift-chip.shift-M { --shift-c: var(--flag-sched-bd); }
 .shift-chip.shift-A { --shift-c: var(--flag-note-bd); }
 .shift-chip.shift-N { --shift-c: var(--ink-soft); }
-.shift-chip.active.shift-N { --shift-c: var(--paper); }
 
 .shift-chip:hover { background: var(--paper-2); }
 
@@ -1463,10 +1465,9 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
   letter-spacing: 0.04em;
 }
 
-.shift-chip.active {
-  background: var(--ink);
-  color: var(--paper);
-}
+/* Same selection as the tabs. */
+.shift-chip.active { background: color-mix(in srgb, var(--ink) 6%, var(--paper-2)); }
+.shift-chip.active .shift-name { -webkit-text-stroke: 0.3px currentColor; }
 
 .shift-chip.active .shift-poste {
   background: var(--paper);
