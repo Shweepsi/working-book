@@ -1489,7 +1489,9 @@ input, textarea, select, [contenteditable], .evt .desc, .sv-cell, .mono {
   min-height: 30px;
   cursor: default;
 }
-.live-btn.is-away { border-color: var(--ink); background: var(--ink); color: var(--paper); cursor: pointer; }
+/* Away: dressed like the gear beside it. */
+.live-btn.is-away { border-color: var(--line-soft); background: var(--paper); color: var(--ink); cursor: pointer; }
+.live-btn.is-away:hover { border-color: var(--line); }
 .live-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Phones: the day and the live button on one line, the shift under them, at a width
