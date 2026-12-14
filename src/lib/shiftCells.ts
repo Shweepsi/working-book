@@ -96,6 +96,24 @@ export async function pullShift(p: Partition): Promise<void> {
   emit();
 }
 
+// The shift last read from the workbook on screen, while it still is.
+let followed: Partition | null = null;
+
+// Leaving the screen, the workbook hands its cells to the Worker copy the readers fall back on:
+// that one can be 30 s old, and edits just typed may still be on their way.
+grid.subscribe(() => {
+  if (grid.isVisible || !followed) return;
+  const cells = grid.cells(followed);
+  const s = storeOf(followed);
+  followed = null;
+  if (!cells) return;
+  s.cells = new Map(cells);
+  s.status = 'ready';
+  s.at = Date.now();
+  s.version++;
+  emit();
+});
+
 /** A shift's cells as they stand here: the workbook on screen's, or the last read; null when unknown or never opened. */
 export function shiftCellsNow(p: Partition): ReadonlyMap<string, unknown> | null {
   return liveCells(p) ?? stores.get(keyOf(p))?.cells ?? null;
@@ -116,7 +134,9 @@ function liveCells(p: Partition): ReadonlyMap<string, unknown> | null {
   if (!grid.isVisible) return null;
   const status = grid.getSnapshot().status;
   if (status === 'loading' || status === 'no-template') return null;
-  return grid.cells(p);
+  const cells = grid.cells(p);
+  if (cells) followed = p;
+  return cells;
 }
 
 export interface ShiftCells {
