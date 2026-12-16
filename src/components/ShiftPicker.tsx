@@ -7,6 +7,7 @@ import { addDaysISO, POSTES, shiftFor } from '../lib/shiftCalendar';
 import { formatDay, menuDays, wheelGate, type DayShiftKey } from '../lib/shiftMenu';
 import DateGrid from './DateGrid';
 import { CalendarIcon, LiveIcon } from './icons';
+import RowCount from './RowCount';
 
 interface ShiftPickerProps {
   date: string;
@@ -17,11 +18,13 @@ interface ShiftPickerProps {
   /** The previous or next shift in time. */
   onStep: (delta: 1 | -1) => void;
   onLive: () => void;
+  /** Each shift of the menu shows how many rows it has left to check. */
+  counts?: boolean;
 }
 
 const teamOn = (date: string, key: DayShiftKey) => POSTES.find((p) => shiftFor(p, date).key === key) ?? null;
 
-export default function ShiftPicker({ date, shiftKey, live, shifts, onSelect, onStep, onLive }: ShiftPickerProps) {
+export default function ShiftPicker({ date, shiftKey, live, shifts, onSelect, onStep, onLive, counts }: ShiftPickerProps) {
   const [open, setOpen] = useState(false);
   const [ping, setPing] = useState(0);
   // A day chosen in the calendar: the list scrolls to it.
@@ -241,6 +244,7 @@ export default function ShiftPicker({ date, shiftKey, live, shifts, onSelect, on
                             en cours
                           </span>
                         )}
+                        {counts && poste && <RowCount date={day.date} poste={poste} />}
                         <span className={`sp-team team-${poste}`}>{poste}</span>
                       </button>
                     );

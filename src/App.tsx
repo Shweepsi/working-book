@@ -475,6 +475,7 @@ export default function App() {
             }}
             onStep={stepShift}
             onLive={jumpLive}
+            counts={showBilan}
           />
         )}
 
