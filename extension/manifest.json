@@ -3,6 +3,7 @@
   "name": "Working Book — import Operator Mashup",
   "version": "2.10.0",
   "description": "Envoie le rapport PMS230 de l'Operator Mashup vers Working Book, sans copier-coller.",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
   "permissions": ["storage"],
   "host_permissions": [
     "https://*.inforcloudsuite.com/*",
@@ -22,6 +23,7 @@
     }
   ],
   "action": {
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
     "default_title": "Working Book — lancer la recherche et importer le rapport",
     "default_popup": "popup.html"
   },
