@@ -35,15 +35,16 @@ const pct = (part: number, whole: number) => (whole > 0 ? `${fmt(part / whole * 
 const heat = (rate: number): CSSProperties | undefined =>
   rate > 0 ? { background: `color-mix(in srgb, var(--flag-unsched-bd) ${Math.min(55, Math.round(rate * 250))}%, transparent)` } : undefined;
 
-// Every component showing the bilan asks for it on each change: computed once per change.
-let cache: { data: LineData; bilan: SuiviBilan } | null = null;
+// Every component showing a bilan asks for it on each change: computed once per shift's records.
+const bilans = new WeakMap<LineData, SuiviBilan>();
 
 /** The bilan of `part`, followed (every 2 s while `live`, as when the sheet is open); null before it's known. */
 export function useBilan(part: Partition | null, live = false): SuiviBilan | null {
   const { data } = useShiftLine(part, live);
   if (!data) return null;
-  if (cache?.data !== data) cache = { data, bilan: computeLineBilan(data) };
-  return cache.bilan;
+  let bilan = bilans.get(data);
+  if (!bilan) bilans.set(data, (bilan = computeLineBilan(data)));
+  return bilan;
 }
 
 /** How many rows of the shift are still to look at. */
