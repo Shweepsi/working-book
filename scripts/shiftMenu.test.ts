@@ -2,7 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calendarMonths, isAfter, menuDays, wheelGate } from '../src/lib/shiftMenu.ts';
+import { calendarMonths, dwell, isAfter, menuDays, wheelGate } from '../src/lib/shiftMenu.ts';
 
 test('newest first, up to the running shift', () => {
   assert.deepEqual(menuDays('2026-12-14', { date: '2026-12-14', shiftKey: 'A' }, 2), [
@@ -46,4 +46,20 @@ test('the calendar has Monday-first months and stops with the running week', () 
 test('the calendar crosses a year', () => {
   const months = calendarMonths('2025-12', '2026-01-01');
   assert.deepEqual(months.map((m) => [m.month, m.days.at(-1)]), [['2025-12', '2025-12-31'], ['2026-01', '2026-01-04']]);
+});
+
+test('a row is followed once it has stayed in view, not when a scroll passes over it', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const said: boolean[] = [];
+  const see = dwell((on) => said.push(on), 250);
+  see(true);
+  t.mock.timers.tick(100);
+  see(false);
+  t.mock.timers.tick(1_000);
+  assert.deepEqual(said, [false], 'passed over');
+  see(true);
+  t.mock.timers.tick(250);
+  assert.deepEqual(said, [false, true], 'stayed');
+  see(false);
+  assert.deepEqual(said, [false, true, false], 'left: at once');
 });

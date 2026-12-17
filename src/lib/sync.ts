@@ -410,19 +410,20 @@ export function useSyncedState<T>(
   const pullingRef = useRef<number | null>(null);
   const { live = false } = options;
 
-  // Read the partition and adopt it. `guardDirty` is for the mount fetch only:
+  // Read the partition and adopt it, unless a write of ours is still queued: it
+  // is newer than the Worker's copy. `guardDirty` is for the mount fetch only:
   // an edit made while it was in flight has to win. Later reads don't need it —
   // `hasPendingMutation` is what tracks "our write hasn't landed yet", and
   // refusing the remote past that point would just pin a stale tab.
   const pull = useCallback(
     (guardDirty: boolean) => {
       const r = remoteRef.current;
-      if (!r || !isRemoteAllowed()) return;
+      if (!r || !isRemoteAllowed() || hasPendingMutation(r)) return;
       const gen = genRef.current;
       pullingRef.current = gen;
       apiGet<T>(buildPath(r))
         .then((envelope) => {
-          if (gen !== genRef.current || !envelope) return;
+          if (gen !== genRef.current || !envelope || hasPendingMutation(r)) return;
           lastSeenRef.current = envelope.updated_at;
           if (envelope.data == null || (guardDirty && dirtyRef.current)) return;
           save(cacheKey, envelope.data);
