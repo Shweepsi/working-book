@@ -117,3 +117,25 @@ test('the workbook leaving the screen hands its cells to its readers', async (t)
   assert.deepEqual([...(shiftCellsNow(p) ?? [])], [...view]);
   assert.deepEqual(shiftReadStatus(p), { status: 'ready', at: 1_000_000 });
 });
+
+// The menu shows the shift just left in Suivi: the workbook opens another one without ever leaving
+// the screen, and replaces its cells.
+test('the workbook moving to another shift hands over the one it left', async (t) => {
+  const { useShiftCells, shiftCellsNow, shiftReadStatus, sharedGrid } = await load();
+  t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+  const left = new Map<string, unknown>([['Suivi!C3', 1]]);
+  let shown = { poste: 'B', view: left };
+  Object.defineProperty(sharedGrid, 'isVisible', { get: () => true });
+  sharedGrid.cells = (p) => (p.poste === shown.poste ? shown.view : null);
+  sharedGrid.getSnapshot = () => ({ status: 'ready', rev: 1 }) as ReturnType<typeof sharedGrid.getSnapshot>;
+  const p = { date: '2026-12-17', poste: 'B' };
+  assert.equal(useShiftCells(p)?.live, true);
+
+  // Typed since the last render, then the next shift opens.
+  left.set('Suivi!C4', 2);
+  shown = { poste: 'C', view: new Map() };
+  (sharedGrid as unknown as { set(patch: object): void }).set({});
+
+  assert.deepEqual([...(shiftCellsNow(p) ?? [])], [['Suivi!C3', 1], ['Suivi!C4', 2]]);
+  assert.deepEqual(shiftReadStatus(p), { status: 'ready', at: 1_000_000 });
+});

@@ -1,32 +1,30 @@
 // The Bilan button's figure beside a shift of the header's menu: the rows it
-// still has to look at. A shift is read once its row is scrolled into view.
+// still has to look at. A shift is read, and followed, while its row stays in view.
 
 import { useEffect, useRef, useState } from 'react';
 import type { Partition } from '../lib/sharedGrid';
+import { dwell } from '../lib/shiftMenu';
 import { useValidations } from '../lib/useValidations';
 import { useToCheck } from './SuiviBilan';
 
 export default function RowCount({ date, poste }: Partition) {
   const box = useRef<HTMLSpanElement>(null);
-  const [seen, setSeen] = useState(false);
+  const [shown, setShown] = useState(false);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((e) => e.isIntersecting)) return;
-        setSeen(true);
-        io.disconnect();
-      },
-      { root: el.closest('.sp-list') },
-    );
+    const see = dwell(setShown);
+    const io = new IntersectionObserver((entries) => see(entries[entries.length - 1].isIntersecting), { root: el.closest('.sp-list') });
     io.observe(el);
-    return () => io.disconnect();
+    return () => {
+      io.disconnect();
+      see(false);
+    };
   }, []);
   // The box keeps its width while empty, so nothing moves when the figure lands.
   return (
     <span ref={box} className="sp-count">
-      {seen && <Figure date={date} poste={poste} />}
+      {shown && <Figure date={date} poste={poste} />}
     </span>
   );
 }

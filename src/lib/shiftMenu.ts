@@ -39,6 +39,17 @@ export function wheelGate(quietMs = 200): (time: number, delta: number) => boole
   };
 }
 
+/** Says when a row is there to be read: once it has stayed in view `ms` (a scroll
+ *  passing over it doesn't count), and no longer as soon as it leaves. */
+export function dwell(say: (on: boolean) => void, ms = 250): (inView: boolean) => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return (inView) => {
+    clearTimeout(timer);
+    if (inView) timer = setTimeout(() => say(true), ms);
+    else say(false);
+  };
+}
+
 /** « Lundi 14 décembre », capitalised, from an ISO day. */
 export function formatDay(iso: string, options: Intl.DateTimeFormatOptions): string {
   const text = new Date(`${iso}T00:00:00Z`).toLocaleDateString('fr-FR', { ...options, timeZone: 'UTC' });

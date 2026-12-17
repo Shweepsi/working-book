@@ -7,7 +7,7 @@
 // own sync, and uses `peek`, which doesn't start a shift nobody opened yet:
 //   - every 2 s while a tab shows the shift (it must follow what the other
 //     tablets type in Suivi);
-//   - every 30 s when only the header's bilan button looks;
+//   - every 30 s when only the header looks (bilan button, menu rows in view);
 //   - on demand for the day's other shifts (lib/dayBilan.ts).
 
 import { useEffect, useSyncExternalStore } from 'react';
@@ -96,18 +96,22 @@ export async function pullShift(p: Partition): Promise<void> {
   emit();
 }
 
-// The shift last read from the workbook on screen, while it still is.
-let followed: Partition | null = null;
+// The shift last read from the workbook on screen, while it still is, with the cells it showed:
+// opening another shift, the workbook starts a new map, so this one stays as the shift was left.
+let followed: { p: Partition; cells: ReadonlyMap<string, unknown> } | null = null;
 
-// Leaving the screen, the workbook hands its cells to the Worker copy the readers fall back on:
-// that one can be 30 s old, and edits just typed may still be on their way.
+// Leaving the screen or moving to another shift, the workbook hands its cells to the Worker copy
+// the readers fall back on: that one can be 30 s old, and edits just typed may still be on their way.
 grid.subscribe(() => {
-  if (grid.isVisible || !followed) return;
-  const cells = grid.cells(followed);
-  const s = storeOf(followed);
+  if (!followed) return;
+  const now = grid.cells(followed.p);
+  if (grid.isVisible && now) {
+    followed.cells = now;
+    return;
+  }
+  const s = storeOf(followed.p);
+  s.cells = new Map(now ?? followed.cells);
   followed = null;
-  if (!cells) return;
-  s.cells = new Map(cells);
   s.status = 'ready';
   s.at = Date.now();
   s.version++;
@@ -135,7 +139,7 @@ function liveCells(p: Partition): ReadonlyMap<string, unknown> | null {
   const status = grid.getSnapshot().status;
   if (status === 'loading' || status === 'no-template') return null;
   const cells = grid.cells(p);
-  if (cells) followed = p;
+  if (cells) followed = { p, cells };
   return cells;
 }
 
